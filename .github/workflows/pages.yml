@@ -22,6 +22,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: node tests/pilot-smoke.mjs
+      - name: Проверка копий скиллов после setup
+        run: git diff --exit-code -- .claude/skills .gigacode/skills
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
