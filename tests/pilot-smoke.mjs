@@ -32,9 +32,28 @@ try {
   fs.writeFileSync(config, '{"mcpServers":{"other":{"command":"other"}},"otherSetting":true}');
 
   const options = { client: 'gigacode', skill: downloaded, profileDir: home };
+  const projectSettings = [path.join(root, '.gigacode', 'settings.json'), path.join(root, '.mcp.json')];
+  const profileServer = () => JSON.parse(fs.readFileSync(config, 'utf8')).mcpServers['dais-ui'];
+  const assertProfileOnly = () => {
+    assert.equal(profileServer().cwd, root);
+    for (const file of projectSettings) {
+      if (fs.existsSync(file)) assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).mcpServers['dais-ui'], undefined);
+    }
+  };
   await setup(options);
+  assertProfileOnly();
+  for (const file of projectSettings) {
+    fs.writeFileSync(file, JSON.stringify({ custom: true, mcpServers: { 'dais-ui': profileServer(), other: { command: 'other' } } }));
+  }
   const retry = await setup(options);
   assert.equal(retry.installed, false);
+  assertProfileOnly();
+  assert.equal((await setup({ profileDir: home })).installed, false);
+  assertProfileOnly();
+  for (const file of projectSettings) {
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { custom: true, mcpServers: { other: { command: 'other' } } });
+  }
+  console.log('✓ Повторный setup убрал дубли предыдущего установщика и сохранил пользовательские настройки.');
 
   const registry = JSON.parse(fs.readFileSync(path.join(home, '.dais-prototypes', 'project.json'), 'utf8'));
   assert.equal(registry.projectDir, root);

@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { requireNode, npm, root } from './lib.mjs';
-import { writeAgentConfigs, writeGigaCodeUserConfig } from './write-agent-configs.mjs';
+import { gigaCodeProfile, writeAgentConfigs } from './write-agent-configs.mjs';
 import { syncSkills } from './sync-skills.mjs';
 import { dependenciesInstalled, installFingerprint, markInstalled, registerProject, writeLocalFile } from './workspace.mjs';
 
@@ -57,7 +57,7 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     throw new Error('Для --skill укажите --client gigacode, codex или claude.');
   }
   const setupLock = takeSetupLock();
-  const gigacodeDir = path.resolve(process.env.GIGACODE_HOME || path.join(profileDir, '.gigacode'));
+  const gigacodeDir = gigaCodeProfile(profileDir);
   try {
     if (client) {
       try {
@@ -83,19 +83,11 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
       console.log('✓ Зависимости уже установлены для этой ревизии lockfile.');
     }
 
-    await writeAgentConfigs(root);
+    await writeAgentConfigs(root, { client, gigacodeDir });
     syncSkills(root);
-    if (client === 'gigacode') {
-      try {
-        const file = await writeGigaCodeUserConfig(root, gigacodeDir);
-        console.log(`✓ MCP зарегистрирован в профиле GigaCode: ${file}`);
-      } catch (error) {
-        console.warn(`○ Пользовательский MCP: ${error.message}. Откройте проект в GigaCode для проектного MCP.`);
-      }
-    }
     npm(['run', 'mcp:check']);
     console.log(`✓ Проект готов: ${root}`);
-    console.log('Запуск: npm run dev. После добавления MCP перезапустите клиент и вызовите в нём get_component(Button).');
+    console.log('Запуск демо: npm run dev. Для проверки доступа к MCP вызовите get_component(Button) в чате.');
     return { installed: installRequired };
   } finally {
     fs.rmSync(setupLock, { force: true });
