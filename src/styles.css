@@ -463,6 +463,10 @@ h1,h2,h3,p {
 }
 
 @media(max-width:420px) {
+  .studio-header-right {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+  }
   .studio-header {
     height: auto;
     min-height: 68px;
