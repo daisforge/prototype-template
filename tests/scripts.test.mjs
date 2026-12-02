@@ -104,7 +104,10 @@ test('экспорт требует выбор при нескольких ва�
 });
 
 test('Vite экспортирует только выбранный модуль и отклоняет исходные PNG в обеих сборках', async () => {
-  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dais-export-test-')));
+  // На Windows Vite и Rollup ожидают, что точка входа и каталог сборки на одном диске.
+  const local = path.join(root, '.local');
+  fs.mkdirSync(local, { recursive: true });
+  const folder = fs.realpathSync(fs.mkdtempSync(path.join(local, 'dais-export-test-')));
   const previous = process.env.DAIS_PROTOTYPE;
   try {
     const put = (name, content) => {
