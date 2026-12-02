@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectPrototype } from './scripts/prototypes.mjs';
+import { devExport } from './scripts/dev-export.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 // Исходные макеты — материалы агента, не ресурсы приложения.
@@ -44,7 +45,7 @@ export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
   const slug = offline ? selectPrototype(root, process.env.DAIS_PROTOTYPE) : undefined;
   return {
-    plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [])],
+    plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [devExport()])],
     base: './',
     // public/ копируется без обработки: автономный экспорт использует только импорты ресурсов.
     publicDir: offline ? false : 'public',

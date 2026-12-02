@@ -1,8 +1,5 @@
-# Dais prototypes
+# Прототипы DAIS UI
 
-Прочитай `AGENTS.md`. Для GigaCode CLI навыки находятся в `.gigacode/skills`.
-Подготовка: прочитай `.agents/skills/dais-setup/SKILL.md` и выполни `npm run setup`.
-CLI получает MCP из `.gigacode/settings.json`; VS Code — из `.gigacode_vsc/gigacode.jsonc`.
-Выбор результата описан в AGENTS.md: HTML-файл — `.agents/skills/dais-export-html/SKILL.md`; ссылка на GitHub Pages через Actions — `.agents/skills/dais-publish/SKILL.md`. Можно пока работать только локально. Если выбор уже указан, не спрашивай повторно.
-Для клиента, который не подхватил навыки автоматически, можно попросить прочитать SKILL.md напрямую.
-Поддержка изображения и выполнение команд зависят от возможностей клиента, выбранной модели и режима работы. Не утверждай, что видел PNG, если клиент его не передал.
+Прочитай `AGENTS.md`. Команда `node scripts/workspace.mjs status` покажет готовность зависимостей, список экранов и последний вариант. Для настройки прочитай `.agents/skills/dais-setup/SKILL.md`. Если зависимости готовы, переходи к задаче.
+CLI получает MCP из профиля или `.gigacode/settings.json`. VS Code использует `.gigacode_vsc/gigacode.jsonc`. Для проверки подключения вызови инструмент `dais-ui` в текущей сессии.
+Навыки доступны в `.gigacode/skills`. Если клиент их не обнаружил, прочитай нужный файл в `.agents/skills`. Для HTML используй `dais-export-html`, для публикации по запросу — `dais-publish`.

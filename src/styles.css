@@ -64,9 +64,23 @@ h1,h2,h3,p {
   letter-spacing: 0;
 }
 .studio-header-right {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 24px;
+}
+.export-feedback:not(:empty) {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: min(280px, 80vw);
+  z-index: 1;
+  padding: 8px 12px;
+  border: 1px solid #e0e6eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #20313b;
+  font-size: 13px;
 }
 .demo-label {
   display: flex;
@@ -393,6 +407,9 @@ h1,h2,h3,p {
     padding: 0 20px;
     height: 68px;
   }
+  .studio-header-right {
+    gap: 8px;
+  }
   .brand-light,.demo-label {
     display: none;
   }
@@ -442,5 +459,15 @@ h1,h2,h3,p {
   }
   .page-title-row h1 {
     font-size: 27px;
+  }
+}
+
+@media(max-width:420px) {
+  .studio-header {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 8px;
   }
 }

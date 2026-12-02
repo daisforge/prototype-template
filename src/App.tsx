@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import { PreviewBoundary } from './PreviewBoundary';
+import { DownloadHtml } from './DownloadHtml';
 import { Button } from '@daisforge/ui';
 
 type PrototypeModule = { meta: { title: string; description: string; category: string }; default: ComponentType };
@@ -8,6 +9,7 @@ const prototypes = Object.entries(modules).map(([file, module]) => ({ id: file.s
 
 export function App() {
   const isFile = location.protocol === 'file:';
+  const canDownload = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const [route, setRoute] = useState(() => location.hash.slice(2));
   const standalone = new URLSearchParams(location.search).get('standalone') === '1';
   const [copied, setCopied] = useState(false);
@@ -18,7 +20,7 @@ export function App() {
   return <>
     <header className="studio-header">
       <a className="brand" href="#/"><span className="brand-mark">d</span><span>Dais <span className="brand-light">/ прототипы</span></span></a>
-      <div className="studio-header-right"><span className="demo-label"><i />{isFile ? 'Чтобы поделиться, отправьте HTML-файл' : 'Демо-среда'}</span>{current && !isFile && <Button size="s" view="clear" onClick={async () => { try { await navigator.clipboard.writeText(location.href); setCopied(true); } catch { setCopied(false); } }}>{copied ? 'Ссылка скопирована' : 'Копировать ссылку'}</Button>}</div>
+      <div className="studio-header-right"><span className="demo-label"><i />{isFile ? 'Чтобы поделиться, отправьте HTML-файл' : 'Демо-среда'}</span>{current && !isFile && <Button size="s" view="clear" onClick={async () => { try { await navigator.clipboard.writeText(location.href); setCopied(true); } catch { setCopied(false); } }}>{copied ? 'Ссылка скопирована' : 'Копировать ссылку'}</Button>}{current && canDownload && <DownloadHtml key={current.id} slug={current.id} />}</div>
     </header>
     {Screen ? <><div className="breadcrumb"><a href="#/">Все прототипы</a><span>/</span><span>{current.meta.title}</span></div><PreviewBoundary gallery key={route}><Screen /></PreviewBoundary></>
       : route ? <main className="empty-state"><h1>Такого варианта пока нет</h1><a href="#/">Открыть галерею</a></main>

@@ -113,7 +113,7 @@ test('Vite экспортирует только выбранный модуль
     };
     put('package.json', '{"type":"module"}');
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'junction');
-    for (const name of ['vite.config.ts', 'index.html', 'scripts/prototypes.mjs']) put(name, fs.readFileSync(path.join(root, name)));
+    for (const name of ['vite.config.ts', 'index.html', ...['prototypes', 'dev-export', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`)]) put(name, fs.readFileSync(path.join(root, name)));
     put('src/main.tsx', "import a from './prototypes/first'; import b from './prototypes/second'; console.log('GALLERY_MARKER', a, b);");
     put('src/standalone.tsx', "import screen from 'virtual:dais-prototype'; console.log(screen);");
     put('src/prototypes/first/index.tsx', "export default 'SELECTED_SCREEN_MARKER'; export const meta = {};");

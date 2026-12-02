@@ -8,7 +8,7 @@
 
 ## TableCanvas и MCP
 
-В проверенном `@daisforge/ui-mcp@0.2.10` карточка TableCanvas ошибочно связана с `TableCanvasLoggerFiltersProps`: props counts/onChange/value и minimalUsage относятся к фильтрам журнала, не основной таблице. Для таблицы используй `src/recipes/Collection.tsx` и локальные типы: `@daisforge/ui/components/TableCanvas/TableCanvas.d.ts`, `TableCanvas/types/column-config.type.d.ts`; для Canvas.* — `TableGlide/lib/canvas/components/index.d.ts` внутри пакета. Успех mcp:check подтверждает доступность сервера, не правильность карточки. После обновления MCP перепроверь оговорку.
+Для таблицы используй `get_component_props(TableCanvas)`, пример `src/recipes/Collection.tsx` и локальные типы: `@daisforge/ui/components/TableCanvas/TableCanvas.d.ts`, `TableCanvas/types/column-config.type.d.ts`. Для Canvas.* смотри `TableGlide/lib/canvas/components/index.d.ts` внутри пакета. `npm run mcp:check` проверяет, что ответ содержит `columnConfig` и `rows`. В версии MCP 0.2.10 карточка возвращала свойства фильтров журнала. Если справка расходится с установленными типами, используй типы проекта.
 
 ## Окружение, цвета и размеры
 
