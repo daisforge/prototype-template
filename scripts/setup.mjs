@@ -36,8 +36,8 @@ function takeSetupLock() {
 
 const skillFolders = { gigacode: '.gigacode', codex: '.agents', claude: '.claude' };
 
-function registerPersonalSkill(client, source, home) {
-  const target = path.join(home, skillFolders[client], 'skills', 'dais-prototypes', 'SKILL.md');
+function registerPersonalSkill(source, clientDir) {
+  const target = path.join(clientDir, 'skills', 'dais-prototypes', 'SKILL.md');
   if (source) {
     const skill = fs.readFileSync(source, 'utf8');
     if (!/^---\r?\nname: dais-prototypes\r?\n/.test(skill)) throw new Error('Ожидался файл SKILL.md с именем dais-prototypes.');
@@ -57,11 +57,13 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     throw new Error('Для --skill укажите --client gigacode, codex или claude.');
   }
   const setupLock = takeSetupLock();
+  const gigacodeDir = path.resolve(process.env.GIGACODE_HOME || path.join(profileDir, '.gigacode'));
   try {
     if (client) {
       try {
         registerProject(root, profileDir);
-        registerPersonalSkill(client, skill, profileDir);
+        const clientDir = client === 'gigacode' ? gigacodeDir : path.join(profileDir, skillFolders[client]);
+        registerPersonalSkill(skill, clientDir);
       } catch (error) {
         console.warn(`○ Пользовательская регистрация: ${error.message}. Для продолжения откройте ${root}.`);
       }
@@ -72,7 +74,9 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
       const fingerprint = installFingerprint(root);
       markInstalled(root, null);
       console.log('Устанавливаем зависимости из package-lock.json. На Windows это может занять несколько минут…');
-      npm(['ci', '--no-audit', '--no-fund', '--timing']);
+      const started = Date.now();
+      npm(['ci', '--no-audit', '--no-fund']);
+      console.log(`✓ npm ci завершён за ${Math.round((Date.now() - started) / 1000)} с.`);
       npm(['run', 'doctor']);
       markInstalled(root, fingerprint);
     } else {
@@ -83,7 +87,7 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     syncSkills(root);
     if (client === 'gigacode') {
       try {
-        const file = await writeGigaCodeUserConfig(root, profileDir);
+        const file = await writeGigaCodeUserConfig(root, gigacodeDir);
         console.log(`✓ MCP зарегистрирован в профиле GigaCode: ${file}`);
       } catch (error) {
         console.warn(`○ Пользовательский MCP: ${error.message}. Откройте проект в GigaCode для проектного MCP.`);

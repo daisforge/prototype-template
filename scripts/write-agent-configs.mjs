@@ -26,9 +26,9 @@ function setDaisServer(jsonc, source, server) {
   return jsonc.applyEdits(source, jsonc.modify(source, ['mcpServers', 'dais-ui'], server, { formattingOptions: { insertSpaces: true, tabSize: 2 } }));
 }
 
-export async function writeGigaCodeUserConfig(projectRoot, home) {
+export async function writeGigaCodeUserConfig(projectRoot, gigacodeDir) {
   const jsonc = await import('jsonc-parser');
-  const file = path.join(home, '.gigacode', 'settings.json');
+  const file = path.join(gigacodeDir, 'settings.json');
   const { source, settings } = readMcpConfig(jsonc, file);
   const existing = settings.mcpServers?.['dais-ui'];
   const server = launcherConfig(projectRoot);
