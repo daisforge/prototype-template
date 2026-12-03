@@ -1,5 +1,5 @@
 :root {
-  font-family: 'SB Sans Text',Arial,sans-serif;
+  font-family: var(--plasma-typo-text-m-font-family, system-ui), sans-serif;
   color: #20272c;
   background: #f3f6f8;
   font-synthesis: none;
@@ -107,7 +107,7 @@ h1,h2,h3,p {
   color: #75858f;
 }
 .gallery-intro h1 {
-  font-family: 'SB Sans Display','SB Sans Text',sans-serif;
+  font-family: var(--plasma-typo-h2-font-family, system-ui), sans-serif;
   font-size: 56px;
   line-height: 1.1;
   font-weight: 600;
@@ -293,7 +293,7 @@ h1,h2,h3,p {
   justify-content: space-between;
 }
 .page-title-row h1 {
-  font-family: 'SB Sans Display',sans-serif;
+  font-family: var(--plasma-typo-h2-font-family, system-ui), sans-serif;
   font-weight: 600;
   font-size: 32px;
   letter-spacing: -.7px;
@@ -499,7 +499,7 @@ h1,h2,h3,p {
   gap: 8px;
 }
 .platform-brand {
-  font: 650 30px 'SB Sans Display', sans-serif;
+  font: 650 30px var(--plasma-typo-h2-font-family, system-ui), sans-serif;
   letter-spacing: -.5px;
 }
 .platform-brand i {
