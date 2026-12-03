@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, IconButton } from '@daisforge/ui';
+import { Button } from '@daisforge/ui';
 import { IconSettings } from '@daisforge/ui/icons';
 import { DownloadHtml } from './DownloadHtml';
 
@@ -34,11 +34,11 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
     } catch { setFeedback('Скопируйте ссылку из адресной строки'); }
   }
   return <div ref={group} className="prototype-tools">
-    <IconButton ref={trigger} className={seen ? 'tools-trigger' : 'tools-trigger pulse'}
-      view="secondary" size="s" aria-label="Действия прототипа" aria-expanded={open} aria-controls="prototype-actions"
+    <button type="button" ref={trigger} className={seen ? 'tools-trigger' : 'tools-trigger pulse'}
+      aria-label="Действия прототипа" aria-expanded={open} aria-controls="prototype-actions"
       onClick={() => { setOpen(!open); setSeen(true); setFeedback(''); }}>
       <IconSettings size="xs" />
-    </IconButton>
+    </button>
     <div hidden={!open} className="tools-panel" id="prototype-actions">
       <a href="#/">К списку прототипов</a>
       <Button size="s" view="clear" onClick={copy}>Скопировать ссылку</Button>
