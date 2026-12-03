@@ -24,10 +24,12 @@ try {
   }
   fs.mkdirSync(folder, { recursive: true });
   try {
-    fs.writeFileSync(path.join(folder, 'index.tsx'), `export const meta = { title: ${JSON.stringify(title)}, description: 'Новый экран по макету', category: 'Черновик' };
+    fs.writeFileSync(path.join(folder, 'index.tsx'), `import { Layout, PageTitle } from '@daisforge/ui';
+
+export const meta = { title: ${JSON.stringify(title)}, description: 'Новый экран по макету', category: 'Черновик' };
 
 export default function Prototype() {
-  return <main aria-label={${JSON.stringify(title)}} />;
+  return <Layout variant="V1_1" headerSlot={<PageTitle title={meta.title} />} mainSlot={<main aria-label={meta.title} />} />;
 }
 `);
     if (png) {

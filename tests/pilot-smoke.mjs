@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { execFile, spawnSync } from 'node:child_process';
 import { root } from '../scripts/lib.mjs';
 import { setup } from '../scripts/setup.mjs';
 
@@ -40,6 +41,9 @@ try {
       if (fs.existsSync(file)) assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).mcpServers['dais-ui'], undefined);
     }
   };
+  const profileSkill = path.join(home, '.gigacode', 'skills', 'dais-prototypes', 'SKILL.md');
+  fs.mkdirSync(path.dirname(profileSkill), { recursive: true });
+  fs.copyFileSync(downloaded, profileSkill);
   await setup(options);
   assertProfileOnly();
   for (const file of projectSettings) {
@@ -59,6 +63,8 @@ try {
   assert.equal(registry.projectDir, root);
   const personal = fs.readFileSync(path.join(home, '.gigacode', 'skills', 'dais-prototypes', 'SKILL.md'), 'utf8');
   assert.ok(personal.includes(JSON.stringify(root)));
+  assert.equal(personal.split('\n## Последняя настроенная папка')[0].trimEnd(),
+    fs.readFileSync(path.join(root, 'skills/dais-prototypes/SKILL.md'), 'utf8').trimEnd());
   const projectSkill = 'skills/dais-prototype/SKILL.md';
   assert.equal(fs.readFileSync(path.join(root, '.gigacode', projectSkill), 'utf8'),
     fs.readFileSync(path.join(root, '.agents', projectSkill), 'utf8'));
@@ -89,6 +95,16 @@ try {
   const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
   try {
     await server.listen();
+    const check = () => promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-preview.mjs'), slug], { cwd: foreign });
+    await check();
+    const screenFile = path.join(variant, 'index.tsx');
+    const original = fs.readFileSync(screenFile, 'utf8');
+    try {
+      fs.writeFileSync(screenFile, original.replace('return <Layout', "throw new Error('Проверка падения экрана');\n  return <Layout"));
+      await assert.rejects(check, /Проверка падения экрана|Ошибка отрисовки/);
+      assert.ok(fs.statSync(path.join(root, '.local', 'preview-last.png')).size > 0);
+    } finally { fs.writeFileSync(screenFile, original); }
+    console.log('✓ Браузер различил живой вариант и упавший экран под рабочей шапкой.');
     const address = server.resolvedUrls.local[0];
     const url = new URL(address);
     const download = (id, origin, method = 'POST') => fetch(new URL(`/__dais/export/${id}`, url), {
