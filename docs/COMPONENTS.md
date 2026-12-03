@@ -8,7 +8,42 @@
 
 ## TableCanvas и MCP
 
-В проверенном `@daisforge/ui-mcp@0.2.10` карточка TableCanvas ошибочно связана с `TableCanvasLoggerFiltersProps`: props counts/onChange/value и minimalUsage относятся к фильтрам журнала, не основной таблице. Для таблицы используй `src/recipes/Collection.tsx` и локальные типы: `@daisforge/ui/components/TableCanvas/TableCanvas.d.ts`, `TableCanvas/types/column-config.type.d.ts`; для Canvas.* — `TableGlide/lib/canvas/components/index.d.ts` внутри пакета. Успех mcp:check подтверждает доступность сервера, не правильность карточки. После обновления MCP перепроверь оговорку.
+Для таблицы используй `get_component_props(TableCanvas)`, пример `src/recipes/Collection.tsx` и локальные типы: `@daisforge/ui/components/TableCanvas/TableCanvas.d.ts`, `TableCanvas/types/column-config.type.d.ts`. Для Canvas.* смотри `TableGlide/lib/canvas/components/index.d.ts` внутри пакета. `npm run mcp:check` проверяет, что ответ содержит `columnConfig` и `rows`. В версии MCP 0.2.10 карточка возвращала свойства фильтров журнала. Если справка расходится с установленными типами, используй типы проекта.
+
+### Дата, суммы и сортировка
+
+Для свойств поиска и сортировки запрашивай фичи `Searching` и `Sorting` через `get_feature`. В строке храни дату в формате `YYYY-MM-DD` и сортируй по этому полю. Для отображения верни форматированную строку из `renderCell`. Для суммы храни число и форматируй его через `contentFormat`. Если поиск должен находить `18 240` и `18240`, добавь оба представления через `searching.valueInRow`. При формировании `valueInRow` замени неразрывные пробелы, которые может вернуть `Intl`.
+
+```tsx
+import type { ColumnConfig } from '@daisforge/ui/components/TableCanvas';
+
+type Report = { uploadedOn: string; revenue: number };
+
+const formatDate = (isoDate: string) => {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}.${month}.${year}`;
+};
+const formatRevenue = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+
+const columns: ColumnConfig<Report>[] = [
+  {
+    key: 'uploadedOn',
+    name: 'Дата загрузки',
+    sortingType: 'stringSort',
+    renderCell: ({ row }) => formatDate(row.uploadedOn),
+    searching: { valueInRow: row => formatDate(row.uploadedOn) },
+  },
+  {
+    key: 'revenue',
+    name: 'Выручка',
+    sortingType: 'numberSort',
+    contentFormat: { type: 'number', thousandSeparator: ' ', decimalSeparator: ',', maximumFractionDigits: 2 },
+    searching: { valueInRow: row => `${row.revenue} ${formatRevenue.format(row.revenue).replace(/[\u00a0\u202f]/g, ' ')}` },
+  },
+];
+```
+
+Для проверки сортировки кликни по маркеру в заголовке столбца. Сравни порядок нескольких значений после каждого клика для поддерживаемых состояний. Для проверки поиска введи строку в том виде, в котором она видна в таблице, и проверь результат очистки.
 
 ## Окружение, цвета и размеры
 

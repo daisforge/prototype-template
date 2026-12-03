@@ -77,7 +77,7 @@ PNG задаёт внешний вид; поведение невидимых с
 | --- | --- | --- |
 | Codex | `.agents/skills` | `.codex/config.toml` |
 | Claude Code | `.claude/skills` | `.mcp.json` |
-| GigaCode CLI | `.gigacode/skills` | `.gigacode/settings.json` |
+| GigaCode CLI | `.gigacode/skills` | Профиль GigaCode при `setup -- --client gigacode`, иначе проектные настройки |
 | GigaCode VS Code | Если не обнаружены, попросите прочитать SKILL.md | `.gigacode_vsc/gigacode.jsonc` |
 
 Исходник навыков один: `.agents/skills`; копии для клиентов обновляются `npm run skills:sync`.

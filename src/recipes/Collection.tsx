@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Button, TextField, ModalDF } from '@daisforge/ui';
+import { Button, TextField, ModalDF, PageTitle } from '@daisforge/ui';
 import { Canvas, TableCanvas, type ColumnConfig, type SortColumn } from '@daisforge/ui/components/TableCanvas';
 import { formatNumber, initialRows, type CollectionItem } from './data';
 
@@ -40,9 +40,9 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
     setName(''); setAmount('10'); setError(''); setCreating(false);
   }
   return <main className="collection-page">
-    <div className="page-title-row"><div><span className="eyebrow">ДЕМО · КОЛЛЕКЦИЯ ПРЕДМЕТОВ</span><h1>{title}</h1></div><Button size="s" view="clear" onClick={reset}>Сбросить демо</Button></div>
+    <PageTitle title={title} rightSlot={<Button size="s" view="clear" onClick={reset}>Сбросить демо</Button>} />
     <div className="filters-row">
-      <div className="tabs" role="tablist" aria-label="Список предметов"><Button role="tab" aria-selected={tab === 'all'} view={tab === 'all' ? 'default' : 'clear'} size="s" onClick={() => setTab('all')}>Все предметы</Button><Button role="tab" aria-selected={tab === 'priority'} view={tab === 'priority' ? 'default' : 'clear'} size="s" onClick={() => setTab('priority')}>С высокой оценкой</Button></div>
+      <div className="tabs" role="tablist" aria-label="Список предметов"><Button role="tab" aria-selected={tab === 'all'} view={tab === 'all' ? 'secondary' : 'clear'} size="s" onClick={() => setTab('all')}>Все предметы</Button><Button role="tab" aria-selected={tab === 'priority'} view={tab === 'priority' ? 'secondary' : 'clear'} size="s" onClick={() => setTab('priority')}>С высокой оценкой</Button></div>
       <div className="block-filters" aria-label="Цвет">{['Все', 'Коралловые', 'Мятные', 'Лиловые'].map(block => <Button key={block} size="s" view={filter === block ? 'secondary' : 'clear'} aria-pressed={filter === block} onClick={() => setFilter(block)}>{block}</Button>)}</div>
       <Button className="create-action" size="s" view="accent" onClick={() => setCreating(true)}>Добавить предмет</Button>
     </div>

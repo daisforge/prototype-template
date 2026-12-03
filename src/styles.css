@@ -64,9 +64,23 @@ h1,h2,h3,p {
   letter-spacing: 0;
 }
 .studio-header-right {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 24px;
+}
+.export-feedback:not(:empty) {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  width: min(280px, 80vw);
+  z-index: 1;
+  padding: 8px 12px;
+  border: 1px solid #e0e6eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #20313b;
+  font-size: 13px;
 }
 .demo-label {
   display: flex;
@@ -393,6 +407,9 @@ h1,h2,h3,p {
     padding: 0 20px;
     height: 68px;
   }
+  .studio-header-right {
+    gap: 8px;
+  }
   .brand-light,.demo-label {
     display: none;
   }
@@ -444,3 +461,113 @@ h1,h2,h3,p {
     font-size: 27px;
   }
 }
+
+@media(max-width:420px) {
+  .studio-header-right {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+  }
+  .studio-header {
+    height: auto;
+    min-height: 68px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 8px;
+  }
+}
+
+.prototype-shell {
+  --global-header-height: 80px;
+  background: #f2f5f8;
+}
+.platform-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  background: #f2f5f8;
+}
+.platform-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--global-header-height);
+  width: 100%;
+}
+.platform-group, .platform-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.platform-brand {
+  font: 650 30px 'SB Sans Display', sans-serif;
+  letter-spacing: -.5px;
+}
+.platform-brand i {
+  width: 32px;
+  height: 32px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.platform-group { gap: 4px; }
+.platform-brand { margin-right: 12px; }
+.platform-end .ai-chat { background-image: linear-gradient(110deg, #a9f1fb, #c2e0ff); }
+.platform-bell::after { content: ''; position: absolute; top: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #ff334b; }
+
+.prototype-content { min-width: 0; width: 100%; }
+.prototype-content .collection-page { padding: 0; }
+.collection-page > :first-child { margin-bottom: 20px; }
+/* Старые варианты, которые уже владеют корневым PageLayout, сохраняют свои поля. */
+.prototype-viewport:has(> .prototype-content > [class*="PageLayoutstyled__StyledPageLayout"]) {
+  display: contents;
+}
+.prototype-tools {
+  position: fixed;
+  z-index: 1001;
+  top: 8px;
+  right: 8px;
+}
+.prototype-tools .tools-trigger { border: 0; background: #d3edff; color: #1473b4; cursor: pointer; display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
+.tools-trigger { animation: tools-hint 1.8s ease-out infinite; }
+@keyframes tools-hint {
+  from { box-shadow: 0 0 0 0 #3479b25c; }
+  to { box-shadow: 0 0 0 9px transparent; }
+}
+.tools-panel, .platform-detail {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 6px 24px #172a3d24;
+}
+.tools-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(248px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid #dfe6eb;
+  border-radius: 14px;
+}
+.tools-list { display: grid; gap: 2px; }
+.tools-list .tools-action {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.tools-list .tools-action:is(:hover, :focus-visible) { background: #edf2f6; }
+.tools-panel .tools-download { width: 100%; }
+.tools-feedback { padding-inline: 8px; font-size: 13px; }
+.tools-panel[hidden], .tools-panel [role="status"]:empty { display: none; }
+.platform-detail { position: absolute; top: 100%; right: 32px; }
+@media (max-width: 640px) {
+  .platform-center, .platform-end .platform-extra { display: none; }
+}
+
+@media (min-width: 641px) and (max-width: 880px) {
+  .platform-end .platform-extra:not(.ai-chat) { display: none; }
+}
+
+.platform-header button svg { color: #526170; }
+.tools-panel small { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 2px; border-top: 1px solid #e6eaef; color: #526170; font-size: 12px; line-height: 1.4; }
+.tools-panel kbd { padding: 2px 6px; border: 1px solid #dfe5eb; border-radius: 4px; background: #f5f7f9; white-space: nowrap; font-family: inherit; }

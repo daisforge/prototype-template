@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@daisforge/ui';
+import { IconAppsOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
+import { DownloadHtml } from './DownloadHtml';
+
+const hiddenKey = 'dais-prototype-tools-hidden';
+
+function initiallyHidden() {
+  try { return sessionStorage.getItem(hiddenKey) === '1'; } catch { return false; }
+}
+
+export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload: boolean }) {
+  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(initiallyHidden);
+  useEffect(() => {
+    try { sessionStorage.setItem(hiddenKey, hidden ? '1' : '0'); } catch { /* Работает и с отключённым хранилищем. */ }
+  }, [hidden]);
+  useEffect(() => {
+    function toggle(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !event.ctrlKey || event.metaKey || event.code !== 'KeyP') return;
+      if (event.composedPath().some(node => node instanceof HTMLElement &&
+        (node.isContentEditable || node.matches('input,textarea,select,[role="textbox"]')))) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      setOpen(false);
+      setHidden(previous => !previous);
+    }
+    window.addEventListener('keydown', toggle);
+    return () => window.removeEventListener('keydown', toggle);
+  }, []);
+  const [feedback, setFeedback] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !group.current?.contains(event.target)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setFeedback('Ссылка скопирована');
+    } catch { setFeedback('Скопируйте ссылку из адресной строки'); }
+  }
+  if (hidden) return null;
+  return <div ref={group} className="prototype-tools">
+    <button type="button" ref={trigger} className="tools-trigger"
+      aria-label="Действия прототипа" aria-keyshortcuts="Control+P" aria-expanded={open} aria-controls="prototype-actions"
+      onClick={() => { setOpen(!open); setFeedback(''); }}>
+      <IconSettingsOutline size="xs" />
+    </button>
+    <div hidden={!open} className="tools-panel" id="prototype-actions">
+      <div className="tools-list">
+        <Button as="a" href="#/" stretching="filled" className="tools-action" size="s" view="clear"
+          contentLeft={<IconAppsOutline size="xs" />} text="К списку прототипов" />
+        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={copy}
+          contentLeft={<IconCopyOutline size="xs" />} text="Скопировать ссылку" />
+        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
+          contentLeft={<IconEyeClosedOutline size="xs" />} text="Скрыть шестерёнку" />
+      </div>
+      <span className="tools-feedback" role="status">{feedback}</span>
+      {canDownload && <DownloadHtml slug={slug} />}
+      <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
+    </div>
+  </div>;
+}
