@@ -1,5 +1,5 @@
 import { Avatar, Button, IconButton, PageLayout } from '@daisforge/ui';
-import { IconApps, IconBell, IconCalendar, IconHelp, IconMessage, IconHeadphones } from '@daisforge/ui/icons';
+import { IconAppsOutline, IconBellOutline, IconCalendarOutline, IconHelpCircleOutline, IconMessageChatOutline, IconChatOutline, IconChatHumanOutline } from '@daisforge/ui/icons';
 import { useState } from 'react';
 
 const sections = {
@@ -27,19 +27,19 @@ export function PlatformHeader() {
     <PageLayout paddingTop={0} paddingBottom={0} minHeight={0}>
       <div className="platform-bar">
         <div className="platform-group"><strong className="platform-brand"><i />DAIS</strong>
-          <IconButton view="secondary" size="s" aria-label="Сервисы" onClick={() => toggle('Сервисы')}><IconApps size="s" /></IconButton>
+          <IconButton view="secondary" size="s" aria-label="Сервисы" onClick={() => toggle('Сервисы')}><IconAppsOutline size="s" /></IconButton>
         </div>
         <div className="platform-group platform-center">
           <Button view="secondary" size="s" text="База знаний" onClick={() => toggle('База знаний')} />
           <Button view="secondary" size="s" text="Мои задачи" onClick={() => toggle('Мои задачи')} />
-          <IconButton view="secondary" size="s" aria-label="Календарь" onClick={() => toggle('Календарь')}><IconCalendar size="s" /></IconButton>
+          <IconButton view="secondary" size="s" aria-label="Календарь" onClick={() => toggle('Календарь')}><IconCalendarOutline size="s" /></IconButton>
         </div>
         <div className="platform-group platform-end">
-          <Button className="platform-extra ai-chat" view="secondary" size="s" text="AI-чат" contentLeft={<IconHeadphones size="s" />} onClick={() => toggle('AI-чат')} />
-          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Сообщения" onClick={() => toggle('Сообщения')}><IconMessage size="s" /></IconButton>
-          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Помощь" onClick={() => toggle('Помощь')}><IconHelp size="s" /></IconButton>
-          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Обсуждения" onClick={() => toggle('Обсуждения')}><IconMessage size="s" /></IconButton>
-          <IconButton className="platform-bell" view="secondary" size="s" aria-label="Уведомления" onClick={() => toggle('Уведомления')}><IconBell size="s" /></IconButton>
+          <Button className="platform-extra ai-chat" view="secondary" size="s" text="AI-чат" contentLeft={<IconChatHumanOutline size="s" />} onClick={() => toggle('AI-чат')} />
+          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Сообщения" onClick={() => toggle('Сообщения')}><IconMessageChatOutline size="s" /></IconButton>
+          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Помощь" onClick={() => toggle('Помощь')}><IconHelpCircleOutline size="s" /></IconButton>
+          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Обсуждения" onClick={() => toggle('Обсуждения')}><IconChatOutline size="s" /></IconButton>
+          <IconButton className="platform-bell" view="secondary" size="s" aria-label="Уведомления" onClick={() => toggle('Уведомления')}><IconBellOutline size="s" /></IconButton>
           <Avatar size="m" name="Демо Профиль" />
         </div>
       </div>

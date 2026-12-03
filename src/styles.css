@@ -523,10 +523,10 @@ h1,h2,h3,p {
 .prototype-tools {
   position: fixed;
   z-index: 1001;
-  top: 2px;
-  right: 2px;
+  top: 8px;
+  right: 8px;
 }
-.prototype-tools .tools-trigger { border: 0; background: #e3e8ed; color: #20272c; cursor: pointer; display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
+.prototype-tools .tools-trigger { border: 0; background: #d3edff; color: #1473b4; cursor: pointer; display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
 .tools-trigger.pulse { animation: tools-hint 1.8s ease-out infinite; }
 @keyframes tools-hint {
   from { box-shadow: 0 0 0 0 #3479b25c; }
@@ -552,3 +552,7 @@ h1,h2,h3,p {
 @media (min-width: 641px) and (max-width: 880px) {
   .platform-end .platform-extra:not(.ai-chat) { display: none; }
 }
+
+.platform-header button svg { color: #526170; }
+.tools-panel small { color: #526170; line-height: 1.4; }
+.tools-panel kbd { white-space: nowrap; font-family: inherit; }
