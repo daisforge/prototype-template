@@ -46,6 +46,53 @@ test('повреждённые конфиги не приводят к част�
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 });
 
+test('GigaCode переносит созданные setup записи в профиль и сохраняет результат при повторной настройке', async t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-giga-config-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const gigacodeDir = path.join(project, 'profile');
+  const profileFile = path.join(gigacodeDir, 'settings.json');
+  const workspaceFile = path.join(project, '.gigacode/settings.json');
+  const sharedFile = path.join(project, '.mcp.json');
+  const read = file => parseJsonc(fs.readFileSync(file, 'utf8'));
+  fs.mkdirSync(gigacodeDir);
+  fs.writeFileSync(profileFile, '{"mcpServers":{"other":{"command":"other-server"}}}');
+  await writeAgentConfigs(project);
+  const old = read(workspaceFile).mcpServers['dais-ui'];
+  old.command = path.join(project, 'previous Node', process.platform === 'win32' ? 'node.exe' : 'node');
+  fs.writeFileSync(workspaceFile, JSON.stringify({ permissions: { allow: ['test'] }, mcpServers: { 'dais-ui': old } }));
+  fs.writeFileSync(sharedFile, JSON.stringify({ mcpServers: { 'dais-ui': old, other: { command: 'other-server' } } }));
+
+  for (const client of ['gigacode', undefined, 'gigacode']) {
+    await writeAgentConfigs(project, { client, gigacodeDir });
+    assert.deepEqual(read(workspaceFile), { permissions: { allow: ['test'] }, mcpServers: {} });
+    assert.deepEqual(read(sharedFile).mcpServers, { other: { command: 'other-server' } });
+    assert.equal(read(profileFile).mcpServers['dais-ui'].command, process.execPath);
+    assert.equal(read(profileFile).mcpServers.other.command, 'other-server');
+    assert.equal(read(path.join(project, '.gigacode_vsc/gigacode.jsonc')).mcpServers['dais-ui'].cwd, project);
+  }
+});
+
+test('GigaCode сохраняет пользовательский MCP и использует проектный при недоступном профиле', async t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-giga-fallback-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const gigacodeDir = path.join(project, 'profile');
+  const profileFile = path.join(gigacodeDir, 'settings.json');
+  const sharedFile = path.join(project, '.mcp.json');
+  const custom = '{"mcpServers":{"dais-ui":{"httpUrl":"http://localhost:3000/mcp"}}}';
+  fs.mkdirSync(gigacodeDir);
+  fs.writeFileSync(profileFile, custom);
+  fs.writeFileSync(sharedFile, custom);
+  await writeAgentConfigs(project, { client: 'gigacode', gigacodeDir });
+  assert.equal(fs.readFileSync(profileFile, 'utf8'), custom);
+  assert.equal(fs.readFileSync(sharedFile, 'utf8'), custom);
+  const workspace = parseJsonc(fs.readFileSync(path.join(project, '.gigacode/settings.json'), 'utf8'));
+  assert.equal(workspace.mcpServers['dais-ui'].cwd, project);
+
+  fs.writeFileSync(profileFile, '{}');
+  await writeAgentConfigs(project, { client: 'gigacode', gigacodeDir });
+  assert.equal(fs.readFileSync(sharedFile, 'utf8'), custom);
+});
+
 test('создание варианта не перезаписывает существующий и не выходит из своей папки', () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-new-test-'));
   try {
@@ -104,7 +151,10 @@ test('экспорт требует выбор при нескольких ва�
 });
 
 test('Vite экспортирует только выбранный модуль и отклоняет исходные PNG в обеих сборках', async () => {
-  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dais-export-test-')));
+  // На Windows Vite и Rollup ожидают, что точка входа и каталог сборки на одном диске.
+  const local = path.join(root, '.local');
+  fs.mkdirSync(local, { recursive: true });
+  const folder = fs.realpathSync(fs.mkdtempSync(path.join(local, 'dais-export-test-')));
   const previous = process.env.DAIS_PROTOTYPE;
   try {
     const put = (name, content) => {
@@ -113,7 +163,7 @@ test('Vite экспортирует только выбранный модуль
     };
     put('package.json', '{"type":"module"}');
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'junction');
-    for (const name of ['vite.config.ts', 'index.html', 'scripts/prototypes.mjs']) put(name, fs.readFileSync(path.join(root, name)));
+    for (const name of ['vite.config.ts', 'index.html', ...['prototypes', 'dev-export', 'preview-server', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`)]) put(name, fs.readFileSync(path.join(root, name)));
     put('src/main.tsx', "import a from './prototypes/first'; import b from './prototypes/second'; console.log('GALLERY_MARKER', a, b);");
     put('src/standalone.tsx', "import screen from 'virtual:dais-prototype'; console.log(screen);");
     put('src/prototypes/first/index.tsx', "export default 'SELECTED_SCREEN_MARKER'; export const meta = {};");
