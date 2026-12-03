@@ -19,11 +19,12 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
   }, [hidden]);
   useEffect(() => {
     function toggle(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
-        event.ctrlKey || event.metaKey || event.code !== 'KeyP') return;
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !event.ctrlKey || event.metaKey || event.code !== 'KeyP') return;
       if (event.composedPath().some(node => node instanceof HTMLElement &&
         (node.isContentEditable || node.matches('input,textarea,select,[role="textbox"]')))) return;
       event.preventDefault();
+      if (event.repeat) return;
       setOpen(false);
       setHidden(previous => !previous);
     }
@@ -58,7 +59,7 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
   if (hidden) return null;
   return <div ref={group} className="prototype-tools">
     <button type="button" ref={trigger} className="tools-trigger"
-      aria-label="Действия прототипа" aria-keyshortcuts="P" aria-expanded={open} aria-controls="prototype-actions"
+      aria-label="Действия прототипа" aria-keyshortcuts="Control+P" aria-expanded={open} aria-controls="prototype-actions"
       onClick={() => { setOpen(!open); setFeedback(''); }}>
       <IconSettingsOutline size="xs" />
     </button>
@@ -73,7 +74,7 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
       </div>
       <span className="tools-feedback" role="status">{feedback}</span>
       {canDownload && <DownloadHtml slug={slug} />}
-      <small>Скрыть или вернуть <kbd>P / З</kbd></small>
+      <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
     </div>
   </div>;
 }
