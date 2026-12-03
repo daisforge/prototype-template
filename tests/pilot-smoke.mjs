@@ -44,7 +44,12 @@ try {
   const profileSkill = path.join(home, '.gigacode', 'skills', 'dais-prototypes', 'SKILL.md');
   fs.mkdirSync(path.dirname(profileSkill), { recursive: true });
   fs.copyFileSync(downloaded, profileSkill);
+  // Недоступный указатель не должен мешать установке скилла с запасным путём.
+  const registryFile = path.join(home, '.dais-prototypes', 'project.json');
+  fs.mkdirSync(registryFile, { recursive: true });
   await setup(options);
+  assert.ok(fs.readFileSync(profileSkill, 'utf8').includes(JSON.stringify(root)));
+  fs.rmdirSync(registryFile);
   assertProfileOnly();
   for (const file of projectSettings) {
     fs.writeFileSync(file, JSON.stringify({ custom: true, mcpServers: { 'dais-ui': profileServer(), other: { command: 'other' } } }));
@@ -95,8 +100,15 @@ try {
   const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
   try {
     await server.listen();
-    const check = () => promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-preview.mjs'), slug], { cwd: foreign });
-    await check();
+    const check = (env = process.env) => promisify(execFile)(process.execPath, [path.join(root, 'scripts/check-preview.mjs'), slug], { cwd: foreign, env });
+    const previewEnv = { ...process.env };
+    if (process.platform === 'win32') {
+      // Некоторые клиенты передают неполное окружение установленному Node.
+      for (const key of Object.keys(previewEnv)) {
+        if (['programfiles(x86)', 'programfiles', 'programw6432', 'localappdata', 'chromium_executable_path'].includes(key.toLowerCase())) delete previewEnv[key];
+      }
+    }
+    await check(previewEnv);
     const screenFile = path.join(variant, 'index.tsx');
     const original = fs.readFileSync(screenFile, 'utf8');
     try {

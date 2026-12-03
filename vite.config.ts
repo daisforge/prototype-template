@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [referenceGuard(), react(), ...(slug ? [singlePrototype(slug), viteSingleFile()] : [devExport(), previewServer()])],
     base: './',
+    optimizeDeps: { entries: ['index.html'] },
+    server: { watch: { ignored: ['**/.local/**', '**/dist-html/**'] } },
     // public/ копируется без обработки: автономный экспорт использует только импорты ресурсов.
     publicDir: offline ? false : 'public',
     build: slug ? { outDir: `dist-html/${slug}`, emptyOutDir: true } : undefined,

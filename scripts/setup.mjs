@@ -36,8 +36,7 @@ function takeSetupLock() {
 
 const skillFolders = { gigacode: '.gigacode', codex: '.agents', claude: '.claude' };
 
-function registerPersonalSkill(clientDir) {
-  const target = path.join(clientDir, 'skills', 'dais-prototypes', 'SKILL.md');
+function registerPersonalSkill(target) {
   const source = fs.readFileSync(path.join(root, 'skills', 'dais-prototypes', 'SKILL.md'), 'utf8');
   const content = source.trimEnd() + '\n\n## Последняя настроенная папка\n\nЗапасной путь к локальному проекту: ' + JSON.stringify(root) + '\n';
   writeLocalFile(target, content);
@@ -56,10 +55,17 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
     if (client) {
       try {
         registerProject(root, profileDir);
-        const clientDir = client === 'gigacode' ? gigacodeDir : path.join(profileDir, skillFolders[client]);
-        registerPersonalSkill(clientDir);
       } catch (error) {
-        console.warn(`○ Пользовательская регистрация: ${error.message}. Для продолжения откройте ${root}.`);
+        console.warn(`○ Не удалось сохранить указатель проекта: ${error.message}. Папка проекта: ${root}`);
+      }
+      const clientDir = client === 'gigacode' ? gigacodeDir : path.join(profileDir, skillFolders[client]);
+      const target = path.join(clientDir, 'skills', 'dais-prototypes', 'SKILL.md');
+      try {
+        registerPersonalSkill(target);
+      } catch (error) {
+        console.warn(`○ Обновление скилла в профиле не подтверждено: ${error.message}`);
+        console.warn(`Разрешите запись в папку ${path.dirname(target)} и повторите из ${root}: npm run setup -- --client ${client}`);
+        console.warn(`Для ручного обновления скопируйте ${path.join(root, 'skills', 'dais-prototypes', 'SKILL.md')} в ${target}`);
       }
     }
 
