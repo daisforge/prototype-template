@@ -36,19 +36,13 @@ function takeSetupLock() {
 
 const skillFolders = { gigacode: '.gigacode', codex: '.agents', claude: '.claude' };
 
-function registerPersonalSkill(source, clientDir) {
+function registerPersonalSkill(clientDir) {
   const target = path.join(clientDir, 'skills', 'dais-prototypes', 'SKILL.md');
-  if (source) {
-    const skill = fs.readFileSync(source, 'utf8');
-    if (!/^---\r?\nname: dais-prototypes\r?\n/.test(skill)) throw new Error('Ожидался файл SKILL.md с именем dais-prototypes.');
-    // В некоторых сборках GigaCode каталог профиля доступен загрузчику навыков,
-    // но недоступен файловому инструменту. Путь остаётся в самом скилле.
-    const guidance = '\n\n## Последняя настроенная папка\n\nЗапасной путь к локальному проекту: ' + JSON.stringify(root) + '\n';
-    const content = skill.split('\n## Последняя настроенная папка\n')[0].trimEnd() + guidance;
-    writeLocalFile(target, content);
-  }
-  if (fs.existsSync(target)) console.log(`✓ Пользовательский скилл: ${target}`);
-  else console.log('○ Пользовательский скилл ещё не сохранён. Передайте путь к скачанному SKILL.md через --skill.');
+  const source = fs.readFileSync(path.join(root, 'skills', 'dais-prototypes', 'SKILL.md'), 'utf8');
+  const content = source.trimEnd() + '\n\n## Последняя настроенная папка\n\nЗапасной путь к локальному проекту: ' + JSON.stringify(root) + '\n';
+  writeLocalFile(target, content);
+  if (fs.readFileSync(target, 'utf8') !== content) throw new Error('Не удалось проверить ' + target);
+  console.log(`✓ Пользовательский скилл обновлён: ${target}`);
 }
 
 export async function setup({ client, skill, force, profileDir = homedir() } = {}) {
@@ -63,7 +57,7 @@ export async function setup({ client, skill, force, profileDir = homedir() } = {
       try {
         registerProject(root, profileDir);
         const clientDir = client === 'gigacode' ? gigacodeDir : path.join(profileDir, skillFolders[client]);
-        registerPersonalSkill(skill, clientDir);
+        registerPersonalSkill(clientDir);
       } catch (error) {
         console.warn(`○ Пользовательская регистрация: ${error.message}. Для продолжения откройте ${root}.`);
       }

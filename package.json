@@ -22,7 +22,8 @@
     "publish:setup": "node scripts/publish.mjs setup",
     "publish:wait": "node scripts/publish.mjs wait",
     "export:html": "node scripts/export-html.mjs",
-    "prototype:update": "node scripts/update.mjs"
+    "prototype:update": "node scripts/update.mjs",
+    "prototype:check": "node scripts/check-preview.mjs"
   },
   "dependencies": {
     "@daisforge/ui": "1.30.1",

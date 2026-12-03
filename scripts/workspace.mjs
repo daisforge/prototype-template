@@ -7,29 +7,11 @@ import fs from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { createHash, randomUUID } from 'node:crypto';
-import { root } from './lib.mjs';
+import { createHash } from 'node:crypto';
+import { root, readJson, writeLocalFile } from './lib.mjs';
 import { listPrototypes } from './prototypes.mjs';
 
-export function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw new Error(`Не удалось прочитать ${file}: ${error.message}`, { cause: error });
-    return undefined;
-  }
-}
-
-export function writeLocalFile(file, content) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temp = `${file}.${randomUUID()}.tmp`;
-  try {
-    fs.writeFileSync(temp, content);
-    fs.renameSync(temp, file);
-  } finally {
-    fs.rmSync(temp, { force: true });
-  }
-}
+export { readJson, writeLocalFile };
 
 function writeJson(file, data) {
   writeLocalFile(file, JSON.stringify(data, null, 2) + '\n');
@@ -98,7 +80,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (extra.length) throw new Error('Укажите один вариант.');
     if (command === 'use' && slug) selectLastPrototype(root, slug);
     else if (command !== 'status') throw new Error('Использование: node scripts/workspace.mjs status [<slug>] или use <slug>');
-    console.log(JSON.stringify(workspaceStatus(root, slug), null, 2));
+    const { activePreview } = await import('./preview-server.mjs');
+    const status = workspaceStatus(root, slug);
+    const preview = await activePreview();
+    console.log(JSON.stringify({ ...status, previewUrl: preview?.url ?? null }, null, 2));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
