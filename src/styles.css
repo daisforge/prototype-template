@@ -527,12 +527,11 @@ h1,h2,h3,p {
   right: 8px;
 }
 .prototype-tools .tools-trigger { border: 0; background: #d3edff; color: #1473b4; cursor: pointer; display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
-.tools-trigger.pulse { animation: tools-hint 1.8s ease-out infinite; }
+.tools-trigger { animation: tools-hint 1.8s ease-out infinite; }
 @keyframes tools-hint {
   from { box-shadow: 0 0 0 0 #3479b25c; }
   to { box-shadow: 0 0 0 9px transparent; }
 }
-@media (prefers-reduced-motion: reduce) { .tools-trigger.pulse { animation: none; } }
 .tools-panel, .platform-detail {
   display: grid;
   gap: 8px;
@@ -541,9 +540,25 @@ h1,h2,h3,p {
   background: white;
   box-shadow: 0 6px 24px #172a3d24;
 }
-.tools-panel { position: absolute; right: 0; top: calc(100% + 6px); min-width: 210px; }
+.tools-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(248px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid #dfe6eb;
+  border-radius: 14px;
+}
+.tools-list { display: grid; gap: 2px; }
+.tools-list .tools-action {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+.tools-list .tools-action:is(:hover, :focus-visible) { background: #edf2f6; }
+.tools-panel .tools-download { width: 100%; }
+.tools-feedback { padding-inline: 8px; font-size: 13px; }
 .tools-panel[hidden], .tools-panel [role="status"]:empty { display: none; }
-.tools-panel a { padding: 8px 12px; }
 .platform-detail { position: absolute; top: 100%; right: 32px; }
 @media (max-width: 640px) {
   .platform-center, .platform-end .platform-extra { display: none; }
@@ -554,5 +569,5 @@ h1,h2,h3,p {
 }
 
 .platform-header button svg { color: #526170; }
-.tools-panel small { color: #526170; line-height: 1.4; }
-.tools-panel kbd { white-space: nowrap; font-family: inherit; }
+.tools-panel small { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 2px; border-top: 1px solid #e6eaef; color: #526170; font-size: 12px; line-height: 1.4; }
+.tools-panel kbd { padding: 2px 6px; border: 1px solid #dfe5eb; border-radius: 4px; background: #f5f7f9; white-space: nowrap; font-family: inherit; }

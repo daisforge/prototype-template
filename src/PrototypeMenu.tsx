@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
-import { IconSettings } from '@daisforge/ui/icons';
+import { IconAppsOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
 import { DownloadHtml } from './DownloadHtml';
 
-const shortcut = /Mac/i.test(navigator.platform) ? '⌥ ⇧ P' : 'Alt + Shift + P';
 const hiddenKey = 'dais-prototype-tools-hidden';
 
 function initiallyHidden() {
@@ -14,20 +13,18 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
   const group = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(false);
   const [hidden, setHidden] = useState(initiallyHidden);
   useEffect(() => {
     try { sessionStorage.setItem(hiddenKey, hidden ? '1' : '0'); } catch { /* Работает и с отключённым хранилищем. */ }
   }, [hidden]);
   useEffect(() => {
     function toggle(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.repeat || !event.altKey || !event.shiftKey ||
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
         event.ctrlKey || event.metaKey || event.code !== 'KeyP') return;
       if (event.composedPath().some(node => node instanceof HTMLElement &&
         (node.isContentEditable || node.matches('input,textarea,select,[role="textbox"]')))) return;
       event.preventDefault();
       setOpen(false);
-      setSeen(true);
       setHidden(previous => !previous);
     }
     window.addEventListener('keydown', toggle);
@@ -60,18 +57,23 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
   }
   if (hidden) return null;
   return <div ref={group} className="prototype-tools">
-    <button type="button" ref={trigger} className={seen ? 'tools-trigger' : 'tools-trigger pulse'}
-      aria-label="Действия прототипа" aria-keyshortcuts="Alt+Shift+P" aria-expanded={open} aria-controls="prototype-actions"
-      onClick={() => { setOpen(!open); setSeen(true); setFeedback(''); }}>
-      <IconSettings size="xs" />
+    <button type="button" ref={trigger} className="tools-trigger"
+      aria-label="Действия прототипа" aria-keyshortcuts="P" aria-expanded={open} aria-controls="prototype-actions"
+      onClick={() => { setOpen(!open); setFeedback(''); }}>
+      <IconSettingsOutline size="xs" />
     </button>
     <div hidden={!open} className="tools-panel" id="prototype-actions">
-      <a href="#/">К списку прототипов</a>
-      <Button size="s" view="clear" onClick={copy}>Скопировать ссылку</Button>
+      <div className="tools-list">
+        <Button as="a" href="#/" stretching="filled" className="tools-action" size="s" view="clear"
+          contentLeft={<IconAppsOutline size="xs" />} text="К списку прототипов" />
+        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={copy}
+          contentLeft={<IconCopyOutline size="xs" />} text="Скопировать ссылку" />
+        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
+          contentLeft={<IconEyeClosedOutline size="xs" />} text="Скрыть шестерёнку" />
+      </div>
+      <span className="tools-feedback" role="status">{feedback}</span>
       {canDownload && <DownloadHtml slug={slug} />}
-      <span role="status">{feedback}</span>
-      <Button size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}>Скрыть шестерёнку</Button>
-      <small>Скрыть или вернуть кнопку — <kbd>{shortcut}</kbd></small>
+      <small>Скрыть или вернуть <kbd>P / З</kbd></small>
     </div>
   </div>;
 }
