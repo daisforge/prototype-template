@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { IconDownload } from '@daisforge/ui/icons';
 import { Button } from '@daisforge/ui';
 
 export function DownloadHtml({ slug }: { slug: string }) {
@@ -30,9 +31,9 @@ export function DownloadHtml({ slug }: { slug: string }) {
   }
 
   return <>
-    <Button size="s" view="accent" disabled={building} onClick={download}>
+    <Button stretching="filled" className="tools-download" contentLeft={<IconDownload size="xs" />} size="s" view="accent" disabled={building} onClick={download}>
       {building ? 'Готовим HTML…' : 'Скачать HTML'}
     </Button>
-    <div className="export-feedback" role="status">{message}</div>
+    <div className="tools-feedback" role="status">{message}</div>
   </>;
 }
