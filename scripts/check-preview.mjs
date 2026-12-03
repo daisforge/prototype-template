@@ -10,15 +10,23 @@ import { selectPrototype } from './prototypes.mjs';
 import { activePreview } from './preview-server.mjs';
 
 function browserPath() {
-  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
+  const windows = process.platform === 'win32';
+  const names = windows ? ['msedge.exe', 'chrome.exe', 'chromium.exe']
+    : ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'];
+  const windowsDrive = process.env.SystemDrive || path.parse(process.env.SystemRoot || os.homedir()).root;
+  const installDirs = windows ? [
+    process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.ProgramW6432, process.env.LOCALAPPDATA,
+    path.join(windowsDrive, path.sep, 'Program Files (x86)'), path.join(windowsDrive, path.sep, 'Program Files'),
+    path.join(os.homedir(), 'AppData', 'Local'),
+  ] : [];
   const candidates = [
     process.env.CHROMIUM_EXECUTABLE_PATH,
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
     '/opt/Sberbrowser/sberbrowser/sberbrowser-browser',
-    ...['ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA'].flatMap(key => process.env[key]
-      ? ['Microsoft/Edge/Application/msedge.exe', 'Google/Chrome/Application/chrome.exe'].map(file => path.join(process.env[key], file)) : []),
-    ...(process.env.PATH ?? '').split(path.delimiter).flatMap(dir => names.map(name => path.join(dir, name))),
+    ...installDirs.filter(Boolean).flatMap(dir =>
+      ['Microsoft/Edge/Application/msedge.exe', 'Google/Chrome/Application/chrome.exe'].map(file => path.join(dir, file))),
+    ...(process.env.PATH ?? '').split(path.delimiter).filter(path.isAbsolute).flatMap(dir => names.map(name => path.join(dir, name))),
   ];
   for (const candidate of candidates) {
     if (!candidate) continue;
