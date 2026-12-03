@@ -477,17 +477,18 @@ h1,h2,h3,p {
 }
 
 .prototype-shell {
-  --global-header-height: 72px;
+  --global-header-height: 80px;
+  background: #f2f5f8;
 }
 .platform-header {
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
-  background: #f3f6f8;
+  background: #f2f5f8;
 }
 .platform-bar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   height: var(--global-header-height);
   width: 100%;
@@ -498,16 +499,20 @@ h1,h2,h3,p {
   gap: 8px;
 }
 .platform-brand {
-  font: 650 22px 'SB Sans Display', sans-serif;
+  font: 650 30px 'SB Sans Display', sans-serif;
   letter-spacing: -.5px;
 }
 .platform-brand i {
-  width: 22px;
-  height: 22px;
+  width: 32px;
+  height: 32px;
   border-radius: 3px;
   background: currentColor;
 }
-.platform-end { justify-self: end; }
+.platform-group { gap: 4px; }
+.platform-brand { margin-right: 12px; }
+.platform-end .ai-chat { background-image: linear-gradient(110deg, #a9f1fb, #c2e0ff); }
+.platform-bell::after { content: ''; position: absolute; top: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #ff334b; }
+
 .prototype-content { min-width: 0; width: 100%; }
 .prototype-content .collection-page { padding: 0; }
 .collection-page > :first-child { margin-bottom: 20px; }
@@ -521,7 +526,7 @@ h1,h2,h3,p {
   top: 2px;
   right: 2px;
 }
-.prototype-tools .tools-trigger { display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
+.prototype-tools .tools-trigger { border: 0; background: #e3e8ed; color: #20272c; cursor: pointer; display: grid; place-items: center; padding: 0; width: 24px; min-width: 24px; height: 24px; border-radius: 50%; }
 .tools-trigger.pulse { animation: tools-hint 1.8s ease-out infinite; }
 @keyframes tools-hint {
   from { box-shadow: 0 0 0 0 #3479b25c; }
@@ -541,6 +546,9 @@ h1,h2,h3,p {
 .tools-panel a { padding: 8px 12px; }
 .platform-detail { position: absolute; top: 100%; right: 32px; }
 @media (max-width: 640px) {
-  .platform-bar { grid-template-columns: 1fr auto; }
   .platform-center, .platform-end .platform-extra { display: none; }
+}
+
+@media (min-width: 641px) and (max-width: 880px) {
+  .platform-end .platform-extra:not(.ai-chat) { display: none; }
 }

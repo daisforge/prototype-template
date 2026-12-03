@@ -1,5 +1,5 @@
 import { Avatar, Button, IconButton, PageLayout } from '@daisforge/ui';
-import { IconApps, IconBell, IconCalendar, IconHelp, IconMessage } from '@daisforge/ui/icons';
+import { IconApps, IconBell, IconCalendar, IconHelp, IconMessage, IconHeadphones } from '@daisforge/ui/icons';
 import { useState } from 'react';
 
 const sections = {
@@ -7,7 +7,9 @@ const sections = {
   'База знаний': 'Здесь появятся материалы рабочего пространства.',
   'Мои задачи': 'У вас пока нет задач.',
   'Календарь': 'На сегодня нет запланированных событий.',
-  'Чат': 'Здесь появятся ваши диалоги.',
+  'AI-чат': 'Демонстрационный чат рабочего пространства.',
+  'Обсуждения': 'Открытых обсуждений пока нет.',
+  'Сообщения': 'Здесь появятся ваши диалоги.',
   'Помощь': 'Выберите раздел или откройте нужную запись на странице.',
   'Уведомления': 'Новых уведомлений нет.',
 };
@@ -33,10 +35,12 @@ export function PlatformHeader() {
           <IconButton view="secondary" size="s" aria-label="Календарь" onClick={() => toggle('Календарь')}><IconCalendar size="s" /></IconButton>
         </div>
         <div className="platform-group platform-end">
-          <Button className="platform-extra" view="secondary" size="s" text="Чат" contentLeft={<IconMessage size="s" />} onClick={() => toggle('Чат')} />
+          <Button className="platform-extra ai-chat" view="secondary" size="s" text="AI-чат" contentLeft={<IconHeadphones size="s" />} onClick={() => toggle('AI-чат')} />
+          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Сообщения" onClick={() => toggle('Сообщения')}><IconMessage size="s" /></IconButton>
           <IconButton className="platform-extra" view="secondary" size="s" aria-label="Помощь" onClick={() => toggle('Помощь')}><IconHelp size="s" /></IconButton>
-          <IconButton view="secondary" size="s" aria-label="Уведомления" onClick={() => toggle('Уведомления')}><IconBell size="s" /></IconButton>
-          <Avatar size="s" name="Демо Профиль" />
+          <IconButton className="platform-extra" view="secondary" size="s" aria-label="Обсуждения" onClick={() => toggle('Обсуждения')}><IconMessage size="s" /></IconButton>
+          <IconButton className="platform-bell" view="secondary" size="s" aria-label="Уведомления" onClick={() => toggle('Уведомления')}><IconBell size="s" /></IconButton>
+          <Avatar size="m" name="Демо Профиль" />
         </div>
       </div>
     </PageLayout>
