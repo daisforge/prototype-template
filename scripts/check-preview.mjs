@@ -31,7 +31,7 @@ function browserPath() {
 function inspectScreen(slug) {
   if (document.querySelector('vite-error-overlay, [data-preview-error]')) return 'error';
   const screen = document.querySelector('[data-prototype]');
-  if (screen?.getAttribute('data-prototype') !== slug) return 'waiting';
+  if (screen?.getAttribute('data-prototype') !== slug) return 'loading';
   function visible(element) {
     return element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && element.getBoundingClientRect().width > 0;
   }
@@ -60,7 +60,7 @@ async function check(slug, screenshot) {
   function command(method, params = {}) {
     const id = ++nextId;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error('Браузер не ответил на ' + method)); }, 3000);
+      const timer = setTimeout(() => { pending.delete(id); reject(new Error('Браузер не ответил на ' + method)); }, 12_000);
       pending.set(id, message => {
         clearTimeout(timer);
         if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
@@ -69,16 +69,16 @@ async function check(slug, screenshot) {
     });
   }
   try {
-    const deadline = Date.now() + 10_000;
+    const launchDeadline = Date.now() + 30_000;
     const portFile = path.join(profile, 'DevToolsActivePort');
     while (!fs.existsSync(portFile)) {
-      if (launchError || child.exitCode !== null || Date.now() > deadline) throw new Error('Не удалось запустить браузер: ' + (launchError?.message ?? executable));
+      if (launchError || child.exitCode !== null || Date.now() > launchDeadline) throw new Error('Не удалось запустить браузер: ' + (launchError?.message ?? executable));
       await delay(80);
     }
     const port = fs.readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
-    const tabs = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(2500) })).json();
+    const tabs = await (await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(12_000) })).json();
     socket = new WebSocket(tabs.find(tab => tab.type === 'page').webSocketDebuggerUrl);
-    await once(socket, 'open', { signal: AbortSignal.timeout(2500) });
+    await once(socket, 'open', { signal: AbortSignal.timeout(12_000) });
     let runtimeError;
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
@@ -92,14 +92,18 @@ async function check(slug, screenshot) {
     await command('Runtime.enable');
     await command('Page.enable');
     await command('Page.navigate', { url });
+    // Первый запрос к Vite может запустить оптимизацию пакетов на холодном диске.
+    const loadDeadline = Date.now() + 45_000;
+    let screenDeadline = loadDeadline;
     let state;
     let visibleSince;
     do {
       await delay(100);
       const data = await command('Runtime.evaluate', { expression: '(' + inspectScreen + ')(' + JSON.stringify(slug) + ')' });
       state = data.result.value;
+      if (state === 'waiting') screenDeadline = Math.min(screenDeadline, Date.now() + 8000);
       visibleSince = state === 'ready' ? visibleSince ?? Date.now() : undefined;
-    } while (!runtimeError && state !== 'error' && !(visibleSince && Date.now() - visibleSince >= 200) && Date.now() < deadline);
+    } while (!runtimeError && state !== 'error' && !(visibleSince && Date.now() - visibleSince >= 200) && Date.now() < screenDeadline);
     if (screenshot || runtimeError || state !== 'ready') {
       const file = path.join(root, '.local', 'preview-last.png');
       const shot = await command('Page.captureScreenshot', { format: 'png' });
