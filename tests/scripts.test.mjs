@@ -195,3 +195,11 @@ test('Vite экспортирует только выбранный модуль
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test('Storybook получает тот же установочный скилл, что и профиль агента до добавления пути', t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-download-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts/distribute-skill.mjs'), 'SKILL.md'], { cwd: folder });
+  assert.equal(result.status, 0, result.stderr?.toString());
+  assert.deepEqual(fs.readFileSync(path.join(folder, 'SKILL.md')), fs.readFileSync(path.join(root, 'skills/dais-prototypes/SKILL.md')));
+});
