@@ -1,9 +1,12 @@
 /** Обновляет шаблон из основной ветки и сохраняет локальные прототипы. */
+import { parseArgs } from 'node:util';
 import { activePreview, refreshPreview } from './preview-server.mjs';
 import { workspaceStatus } from './workspace.mjs';
-import { root, npm, run } from './lib.mjs';
+import { checkGigaCodePrograms, root, npm, run } from './lib.mjs';
 
 try {
+  const { values } = parseArgs({ options: { client: { type: 'string' } }, strict: false });
+  if (values.client === 'gigacode') checkGigaCodePrograms();
   const before = await activePreview();
   const localChanges = run('git', ['status', '--porcelain', '--untracked-files=no'], { stdio: 'pipe' });
   if (localChanges) throw new Error('Сохраните изменения перед обновлением:\n' + localChanges);
