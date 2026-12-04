@@ -7,7 +7,7 @@ import path from 'node:path';
 import { homedir } from 'node:os';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { requireNode, npm, root } from './lib.mjs';
+import { checkGigaCodePrograms, requireNode, npm, root } from './lib.mjs';
 import { gigaCodeProfile, writeAgentConfigs } from './write-agent-configs.mjs';
 import { syncSkills } from './sync-skills.mjs';
 import { dependenciesInstalled, installFingerprint, markInstalled, registerProject, writeLocalFile } from './workspace.mjs';
@@ -45,7 +45,8 @@ function registerPersonalSkill(target) {
 }
 
 export async function setup({ client, skill, force, profileDir = homedir() } = {}) {
-  requireNode();
+  if (client === 'gigacode') checkGigaCodePrograms();
+  else requireNode();
   if ((client && !Object.hasOwn(skillFolders, client)) || (skill && !client)) {
     throw new Error('Для --skill укажите --client gigacode, codex или claude.');
   }

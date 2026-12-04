@@ -203,3 +203,33 @@ test('Storybook получает тот же установочный скилл
   assert.equal(result.status, 0, result.stderr?.toString());
   assert.deepEqual(fs.readFileSync(path.join(folder, 'SKILL.md')), fs.readFileSync(path.join(root, 'skills/dais-prototypes/SKILL.md')));
 });
+
+test('GigaCode останавливает setup и update до изменений, если системные программы не готовы', t => {
+  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'dais-usersoft-')));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  fs.cpSync(path.join(root, 'scripts'), path.join(folder, 'scripts'), { recursive: true });
+  const profile = path.join(folder, 'profile');
+  const emptyPath = path.join(folder, 'empty');
+  fs.mkdirSync(emptyPath);
+  const npmProbe = path.join(folder, 'npm.cjs');
+  fs.writeFileSync(npmProbe, "if (process.argv[2] !== '--version') process.exit(1); console.log('9.9.4');");
+  const oldNode = path.join(folder, 'node20.cjs');
+  fs.writeFileSync(oldNode, "Object.defineProperty(process.versions, 'node', { value: '20.19.0' });");
+  // В Windows переменная Path и переменная PATH эквивалентны.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'path'));
+  Object.assign(env, { PATH: emptyPath, HOME: profile, USERPROFILE: profile, GIGACODE_HOME: profile, npm_execpath: npmProbe });
+  for (const script of ['setup', 'update']) {
+    const result = spawnSync(process.execPath, ['--require', oldNode, path.join(folder, 'scripts', script + '.mjs'), '--client=gigacode'], {
+      cwd: folder, env, encoding: 'utf8',
+    });
+    assert.equal(result.status, 1, result.stderr);
+    for (const word of ['UserSoft', '20.19.0', '9.9.4', 'Git', 'Продолжи']) assert.ok(result.stderr.includes(word), result.stderr);
+    assert.equal(fs.existsSync(path.join(folder, '.local')), false);
+    assert.equal(fs.existsSync(profile), false);
+  }
+  fs.writeFileSync(npmProbe, "console.log('10.0.0');");
+  const onlyGit = spawnSync(process.execPath, [path.join(folder, 'scripts/setup.mjs'), '--client', 'gigacode'], { cwd: folder, env, encoding: 'utf8' });
+  assert.equal(onlyGit.status, 1);
+  assert.match(onlyGit.stderr, /UserSoft[\s\S]*Git/);
+  assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
+});
