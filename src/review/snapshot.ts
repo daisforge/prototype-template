@@ -51,20 +51,20 @@ export function copyScreen(doc: Document) {
       values?.forEach((value, name) => (target as HTMLElement).style.setProperty(name, value));
     }
     parent.appendChild(target);
-    for (const child of source.childNodes) clone(child, target);
-    if (source instanceof HTMLCanvasElement) {
-      // При отключённых скриптах браузер показывает fallback-содержимое canvas.
-      // Его снимок включает заголовки и ячейки, которые Glide рисует вне DOM.
-      if (source.width && source.height) {
-        const canvas = target as HTMLCanvasElement;
-        try {
-          canvas.style.backgroundImage = 'url(' + source.toDataURL() + ')';
-          canvas.style.backgroundSize = '100% 100%';
-        } catch {
-          canvas.title = 'Браузер ограничил копирование изображения canvas';
-        }
+    if (source instanceof HTMLCanvasElement && source.width && source.height) {
+      const canvas = target as HTMLCanvasElement;
+      try {
+        canvas.style.backgroundImage = 'url(' + source.toDataURL() + ')';
+        canvas.style.backgroundSize = '100% 100%';
+        // Во фрейме без скриптов браузер рисует дочернюю HTML-таблицу поверх снимка.
+        // Когда пиксели перенесены, оставляем только изображение.
+        return;
+      } catch {
+        canvas.title = 'Браузер ограничил копирование изображения canvas';
       }
-    } else if (source instanceof HTMLInputElement) {
+    }
+    for (const child of source.childNodes) clone(child, target);
+    if (source instanceof HTMLInputElement) {
       const field = target as HTMLInputElement;
       if (source.type !== 'file') field.value = source.value;
       field.checked = source.checked;
