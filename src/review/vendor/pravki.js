@@ -24,7 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-export function mountPravki(window, { slug, title, storage, canvas, onClose }) {
+export function mountPravki(window, { slug, title, storage, canvas, onClose, renderPhone, preview }) {
   // The host runs the editor against a script-disabled snapshot, not against the live React DOM.
   const { document, navigator, Node, NodeFilter, MutationObserver, AbortController } = window;
   const getComputedStyle = window.getComputedStyle.bind(window);
@@ -539,7 +539,7 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose }) {
   /* Как правки от прошлого раза легли на страницу: exact нашлись по тексту или описанию, miss нет,
      sure что-то из них уже стоит в файлах. По этому видно, та ли это папка и цела ли история «Назад» */
   const found = { n: 0, exact: 0, miss: 0, sure: false, moved: false };
-  function restore() {
+  function restore(mobileHeading) {
     const rs = recs();
     const list = Object.values(rs);
     const prev = Array.isArray(page().seq) ? page().seq : null, n = prev ? prev.length : 0;
@@ -662,6 +662,13 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose }) {
       const hit = nearest(all.filter(b => !taken.has(b) && mine(b, r)), all, near);
       if (hit) { tAt.set(r, hit); taken.add(hit); found.moved = true; }
       else if (r.del) tGone.add(r);
+    }
+    // A compact card can use a different title. Match a single heading inside
+    // the same named widget before treating the desktop text as missing.
+    if (mobileHeading) for (const r of texts) {
+      if (tAt.has(r)) continue;
+      const el = mobileHeading(r, document);
+      if (el && isTextBlock(el) && !taken.has(el)) { tAt.set(r, el); taken.add(el); }
     }
     // Новые адреса: сначала у нашедшихся, потом ненайденные на старом адресе, если там никого нет
     for (const r of texts) delete rs[r.addr];
@@ -2185,40 +2192,50 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose }) {
 
   /* ---------- ширина телефона ---------- */
 
-  /* Снимок страницы с правками, без её скриптов. Нужен, когда во фрейм режим не подключить:
-     страница открыта файлом, и браузер не пускает родителя внутрь фрейма. */
-  function snapshot() {
-    const root = document.documentElement.cloneNode(true);
-    root.querySelectorAll('pravki-ui, #pravki-style, script, noscript, [data-pv-del]').forEach(n => n.remove());
-    root.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
-    const head = root.querySelector('head') || root;
-    const base = document.createElement('base');
-    base.href = document.baseURI;
-    head.insertBefore(base, head.firstChild);
-    return '<!doctype html>' + root.outerHTML;
+  function phoneHeading(record, mobile) {
+    const original = blocks.get(record.addr);
+    if (!original || !/^H[1-6]$/.test(original.tagName)) return;
+    const widget = original.closest('[data-widget]');
+    if (!widget || widget.querySelectorAll(original.tagName).length !== 1) return;
+    const scope = '[data-widget="' + CSS.escape(widget.dataset.widget) + '"]';
+    const matches = mobile.querySelectorAll(scope + ' ' + original.tagName);
+    if (matches.length === 1) return matches[0];
   }
 
-  // Фрейм каждый раз новый: первая загрузка свежего фрейма не пишется в историю, и «Назад» браузера работает сразу
-  function freshFrame() {
-    const f = ui.phf.ownerDocument.createElement('iframe');
-    f.id = 'phf';
-    f.title = 'Страница на ширине телефона';
-    ui.phf.replaceWith(f);
-    ui.phf = f;
-    return f;
-  }
+  let phoneRequest;
 
   function closePhone() {
+    phoneRequest?.abort();
+    phoneRequest = null;
     ui.ph.classList.remove('on');
-    freshFrame();
+    ui.phf.contentDocument?.body?.replaceChildren();
   }
 
-  function phone() {
+  async function phone() {
     select(null);
-    const f = freshFrame();
-    f.setAttribute('sandbox', '');
-    f.srcdoc = snapshot();
+    closePhone();
+    const request = new AbortController();
+    phoneRequest = request;
+    const f = document.createElement('iframe');
+    f.id = 'phf';
+    f.title = 'Страница на ширине телефона';
+    f.setAttribute('sandbox', 'allow-same-origin');
+    ui.phf.replaceWith(f);
+    ui.phf = f;
     ui.ph.classList.add('on');
+    f.contentDocument.body.textContent = 'Загрузка макета…';
+    try {
+      const phoneCanvas = await renderPhone(f, request.signal);
+      if (request.signal.aborted) return;
+      // Restore edits against the mobile layout using a private draft. Mobile anchors
+      // and missing desktop elements must never alter the editor's undo history.
+      save();
+      mountPravki(f.contentWindow, { slug, title, storage: new Map(storage), canvas: phoneCanvas, preview: { findHeading: phoneHeading } });
+    } catch (error) {
+      if (request.signal.aborted) return;
+      console.error('Ошибка предпросмотра телефона', error);
+      f.contentDocument.body.textContent = 'Не удалось открыть макет. Закройте предпросмотр и попробуйте ещё раз.';
+    }
   }
 
   /* ---------- события страницы ---------- */
@@ -2502,18 +2519,24 @@ export function mountPravki(window, { slug, title, storage, canvas, onClose }) {
   }
 
   /* ---------- запуск в копии прототипа Dais ---------- */
-  mountUI();
+  if (!preview) mountUI();
   index();
   for (const record of Object.values(recs())) {
-    if (record.canvasPoint) canvas.restore(record.canvasPoint);
+    if (record.canvasPoint) canvas?.restore(record.canvasPoint);
   }
-  restore();
+  restore(preview?.findHeading);
+  if (preview) {
+    document.querySelectorAll('[data-pv-del]').forEach(el => el.remove());
+    document.querySelectorAll('[data-pv-ce]').forEach(el => el.removeAttribute('contenteditable'));
+    return;
+  }
   loadHist();
   bind();
   render();
   paintHist();
   note('Тяните элемент для сдвига, дважды нажмите для правки текста. Alt + щелчок открывает замечание.', true);
   return () => {
+    phoneRequest?.abort();
     EXITED = true;
     AC.abort();
     if (raf) cancelAnimationFrame(raf);

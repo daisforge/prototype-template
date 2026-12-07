@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyScreen } from './snapshot';
+import { renderPhonePreview } from './phonePreview';
 import { canvasNotes } from './canvasNotes';
 import { mountPravki } from './vendor/pravki';
 import './review.css';
@@ -26,7 +27,8 @@ export function ReviewMode({ slug, title, onClose }: Props) {
       copyScreen(doc);
       doc.title = title;
       const canvas = canvasNotes(doc);
-      const closeEditor = mountPravki(win, { slug, title, storage, canvas, onClose });
+      const closeEditor = mountPravki(win, { slug, title, storage, canvas, onClose,
+        renderPhone: (target, signal) => renderPhonePreview(target, slug, signal) });
       cleanup.current = () => { canvas.dispose(); closeEditor(); };
     } catch (error) {
       console.error('Ошибка открытия режима правок', error);

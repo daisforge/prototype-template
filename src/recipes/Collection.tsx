@@ -1,20 +1,21 @@
 import { useMemo, useRef, useState } from 'react';
+import { useDemoState } from '../review/phoneState';
 import { Button, TextField, ModalDF, PageTitle } from '@daisforge/ui';
 import { Canvas, TableCanvas, type ColumnConfig, type SortColumn } from '@daisforge/ui/components/TableCanvas';
 import { formatNumber, initialRows, type CollectionItem } from './data';
 
 export function Collection({ title = 'Коллекция' }: { title?: string }) {
-  const [rows, setRows] = useState<CollectionItem[]>(() => structuredClone(initialRows));
-  const [filter, setFilter] = useState('Все');
-  const [tab, setTab] = useState('all');
-  const [query, setQuery] = useState('');
-  const groupState = useState<string[]>([]);
-  const sorting = useState<readonly SortColumn[]>([]);
-  const selection = useState<ReadonlySet<string>>(new Set());
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('10');
-  const [error, setError] = useState('');
+  const [rows, setRows] = useDemoState<CollectionItem[]>('collection.rows', () => structuredClone(initialRows));
+  const [filter, setFilter] = useDemoState('collection.filter', () => 'Все');
+  const [tab, setTab] = useDemoState('collection.tab', () => 'all');
+  const [query, setQuery] = useDemoState('collection.query', () => '');
+  const groupState = useDemoState<string[]>('collection.groupState', () => []);
+  const sorting = useDemoState<readonly SortColumn[]>('collection.sorting', () => []);
+  const selection = useDemoState<ReadonlySet<string>>('collection.selection', () => new Set());
+  const [creating, setCreating] = useDemoState('collection.creating', () => false);
+  const [name, setName] = useDemoState('collection.name', () => '');
+  const [amount, setAmount] = useDemoState('collection.amount', () => '10');
+  const [error, setError] = useDemoState('collection.error', () => '');
   const [tableEpoch, setTableEpoch] = useState(0);
   const snapshot = useRef<CollectionItem[] | null>(null);
   const visible = rows.filter(row => (filter === 'Все' || row.block === filter) && (tab === 'all' || row.score >= 0.8));

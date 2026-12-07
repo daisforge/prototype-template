@@ -5,5 +5,6 @@ export function mountPravki(frame: Window, options: {
   title: string;
   storage: Map<string, string>;
   canvas: ReturnType<typeof canvasNotes>;
+  renderPhone: (target: HTMLIFrameElement, signal: AbortSignal) => Promise<ReturnType<typeof canvasNotes> | undefined>;
   onClose: () => void;
 }): () => void;

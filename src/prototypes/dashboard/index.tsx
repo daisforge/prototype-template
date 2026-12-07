@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { phoneInitial, usePhoneValue } from '../../review/phoneState';
 import styled from 'styled-components';
 import { PageTitle } from '@daisforge/ui';
 import { DonutCard } from '@daisforge/ui/components/Charts/ChartCards/DonutCard';
@@ -71,6 +72,8 @@ const Handle = styled.button`
 
 export default function Prototype() {
   const grid = useRef<GridDNDRef>(null);
+  const [initialItems] = useState(() => phoneInitial('dashboard.items', () => items));
+  usePhoneValue('dashboard.items', () => grid.current?.api.getOrderDetailed() ?? initialItems);
   const area = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(250);
   useLayoutEffect(() => {
@@ -88,7 +91,7 @@ export default function Prototype() {
   return <Dashboard ref={area}>
     <PageTitle title={meta.title} />
     <div className="dashboard-grid" style={{ width }}>
-      <GridDND ref={grid} items={items} breakpoints={breakpoints} cols={cols} rowHeights={rowHeights}
+      <GridDND ref={grid} items={initialItems} breakpoints={breakpoints} cols={cols} rowHeights={rowHeights}
         margin={[10, 10]} containerPadding={[0, 0]} isDraggable isResizable={false}
         compactType="horizontal" draggableHandle=".dashboard-handle" draggableCancel="article">
         {({ id }) => <div data-widget={id}>
