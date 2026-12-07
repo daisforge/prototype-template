@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
+import { textSecondary } from '@daisforge/ui/tokens';
 import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
 import { DownloadHtml } from './DownloadHtml';
 
@@ -68,13 +69,13 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
     <div hidden={!open} className="tools-panel" id="prototype-actions">
       <div className="tools-list">
         <Button as="a" href="#/" stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear"
-          contentLeft={<IconAppsOutline size="xs" />} text="К списку прототипов" />
+          contentLeft={<IconAppsOutline size="xs" color={textSecondary} />} text="К списку прототипов" />
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setReview(true); }}
-          contentLeft={<IconEditOutline size="xs" />} text="Режим правок" />
+          contentLeft={<IconEditOutline size="xs" color={textSecondary} />} text="Режим правок" />
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={copy}
-          contentLeft={<IconCopyOutline size="xs" />} text="Скопировать ссылку" />
+          contentLeft={<IconCopyOutline size="xs" color={textSecondary} />} text="Скопировать ссылку" />
         <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
-          contentLeft={<IconEyeClosedOutline size="xs" />} text="Скрыть шестерёнку" />
+          contentLeft={<IconEyeClosedOutline size="xs" color={textSecondary} />} text="Скрыть шестерёнку" />
       </div>
       <span className="tools-feedback" role="status">{feedback}</span>
       {canDownload && <DownloadHtml slug={slug} />}
