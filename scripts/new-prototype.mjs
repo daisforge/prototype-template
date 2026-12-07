@@ -7,11 +7,24 @@ import path from 'node:path';
 import { root } from './lib.mjs';
 import { validSlug } from './prototypes.mjs';
 
+const usage = 'npm run prototype:new -- <slug> ["Название"] [--reference "путь/к/макету.png"]';
+const help = [usage, 'Категория задаётся в meta.category созданного экрана.'].join('\n');
+
 try {
   const [slug, ...args] = process.argv.slice(2);
+  if (slug === '--help' && !args.length) {
+    console.log(help);
+    process.exit(0);
+  }
+  if (!validSlug(slug)) {
+    throw new Error('ID должен начинаться со строчной латинской буквы. Допустимы строчные буквы, цифры и дефисы между частями, до 60 символов.\n' + usage);
+  }
   const title = args[0] && !args[0].startsWith('--') ? args.shift() : 'Новый прототип';
-  if (!validSlug(slug) || (args.length && (args.length !== 2 || args[0] !== '--reference'))) {
-    throw new Error('Использование: npm run prototype:new -- my-screen "Название" [--reference "/путь/макет.png"]. ID: латиница, цифры, дефис; до 60 символов.');
+  if (args.length && args[0] !== '--reference') {
+    throw new Error(`Неизвестный аргумент «${args[0]}».\n${help}`);
+  }
+  if (args.length && (args.length !== 2 || !args[1])) {
+    throw new Error('После --reference укажите один путь к PNG.\n' + usage);
   }
   const folder = path.join(root, 'src/prototypes', slug);
   const referenceFolder = path.join(root, '.references', slug);
