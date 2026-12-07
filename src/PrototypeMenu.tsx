@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
-import { IconAppsOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
+import { IconAppsOutline, IconChatOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
 import { DownloadHtml } from './DownloadHtml';
 
+const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
 const hiddenKey = 'dais-prototype-tools-hidden';
 
 function initiallyHidden() {
   try { return sessionStorage.getItem(hiddenKey) === '1'; } catch { return false; }
 }
 
-export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload: boolean }) {
+export function PrototypeMenu({ slug, title, canDownload }: { slug: string; title: string; canDownload: boolean }) {
   const group = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [review, setReview] = useState(false);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(initiallyHidden);
   useEffect(() => {
@@ -19,7 +21,7 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
   }, [hidden]);
   useEffect(() => {
     function toggle(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+      if (review || event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
         !event.ctrlKey || event.metaKey || event.code !== 'KeyP') return;
       if (event.composedPath().some(node => node instanceof HTMLElement &&
         (node.isContentEditable || node.matches('input,textarea,select,[role="textbox"]')))) return;
@@ -30,7 +32,7 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
     }
     window.addEventListener('keydown', toggle);
     return () => window.removeEventListener('keydown', toggle);
-  }, []);
+  }, [review]);
   const [feedback, setFeedback] = useState('');
   useEffect(() => {
     if (!open) return;
@@ -65,6 +67,8 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
     </button>
     <div hidden={!open} className="tools-panel" id="prototype-actions">
       <div className="tools-list">
+        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setReview(true); }}
+          contentLeft={<IconChatOutline size="xs" />} text="Режим правок" />
         <Button as="a" href="#/" stretching="filled" className="tools-action" size="s" view="clear"
           contentLeft={<IconAppsOutline size="xs" />} text="К списку прототипов" />
         <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={copy}
@@ -76,5 +80,9 @@ export function PrototypeMenu({ slug, canDownload }: { slug: string; canDownload
       {canDownload && <DownloadHtml slug={slug} />}
       <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
     </div>
+    {review && <Suspense fallback={null}><ReviewMode slug={slug} title={title} onClose={() => {
+      setReview(false);
+      requestAnimationFrame(() => trigger.current?.focus());
+    }} /></Suspense>}
   </div>;
 }

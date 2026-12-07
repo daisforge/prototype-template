@@ -14,7 +14,7 @@ export function App() {
   const current = prototypes.find(p => p.id === route);
   const Screen = current?.default;
   if (Screen && current) return <PrototypeShell key={route} slug={route} tools={
-    !standalone && location.protocol !== 'file:' && <PrototypeMenu slug={route} canDownload={canDownload} />
+    !standalone && location.protocol !== 'file:' && <PrototypeMenu slug={route} title={current.meta.title} canDownload={canDownload} />
   }><Screen /></PrototypeShell>;
   return <PrototypeShell>{route ? <main className="empty-state"><h1>Такого варианта пока нет</h1><a href="#/">Открыть галерею</a></main>
       : <main className="gallery">
