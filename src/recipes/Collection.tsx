@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useDemoState } from '../review/phoneState';
 import { Button, TextField, ModalDF, PageTitle } from '@daisforge/ui';
-import { Canvas, TableCanvas, type ColumnConfig, type SortColumn } from '@daisforge/ui/components/TableCanvas';
+import { Canvas, TableCanvas, type ColumnConfig, type SortColumn, type TableCanvasEditedCells } from '@daisforge/ui/components/TableCanvas';
 import { formatNumber, initialRows, type CollectionItem } from './data';
 
 export function Collection({ title = 'Коллекция' }: { title?: string }) {
@@ -12,6 +12,8 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
   const groupState = useDemoState<string[]>('collection.groupState', () => []);
   const sorting = useDemoState<readonly SortColumn[]>('collection.sorting', () => []);
   const selection = useDemoState<ReadonlySet<string>>('collection.selection', () => new Set());
+  const editing = useDemoState('collection.editing', () => false);
+  const editedCells = useDemoState<TableCanvasEditedCells<string>>('collection.editedCells', () => new Map());
   const [creating, setCreating] = useDemoState('collection.creating', () => false);
   const [name, setName] = useDemoState('collection.name', () => '');
   const [amount, setAmount] = useDemoState('collection.amount', () => '10');
@@ -33,7 +35,7 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
     const byId = new Map(changed.map(row => [row.id, row]));
     setRows(previous => previous.map(row => byId.get(row.id) ?? row));
   };
-  const reset = () => { setRows(structuredClone(initialRows)); setFilter('Все'); setTab('all'); setQuery(''); groupState[1]([]); sorting[1]([]); selection[1](new Set()); snapshot.current = null; setTableEpoch(v => v + 1); };
+  const reset = () => { setRows(structuredClone(initialRows)); setFilter('Все'); setTab('all'); setQuery(''); groupState[1]([]); sorting[1]([]); selection[1](new Set()); editing[1](false); editedCells[1](new Map()); snapshot.current = null; setTableEpoch(v => v + 1); };
   function create() {
     const count = Number(amount.replace(',', '.'));
     if (!name.trim() || !Number.isFinite(count) || count < 0) { setError('Введите название и неотрицательное количество.'); return; }
@@ -54,7 +56,7 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
         rowSize: { default: 'big', showInControl: true },
         resizableColumn: true,
         searching: { enabled: true, searchQueryState: [query, setQuery], debounceDelay: 100 },
-        editing: { rowKeyGetter: row => row.id, onRowsChange: updateVisible, onEnableEditing: enable => { snapshot.current = structuredClone(rows); enable(); }, onCancel: disable => { if (snapshot.current) setRows(snapshot.current); snapshot.current = null; disable(); }, onSave: disable => { snapshot.current = null; disable(); } },
+        editing: { enabled: editing, editedCellsState: editedCells, rowKeyGetter: row => row.id, onRowsChange: updateVisible, onEnableEditing: enable => { snapshot.current = structuredClone(rows); enable(); }, onCancel: disable => { if (snapshot.current) setRows(snapshot.current); snapshot.current = null; disable(); }, onSave: disable => { snapshot.current = null; disable(); } },
         selecting: { state: selection, rowKeyGetter: row => row.id, showDefault: true },
         rowsGrouping: { rowKeyGetter: row => row.id, groupByState: groupState },
         sorting: { state: sorting },
