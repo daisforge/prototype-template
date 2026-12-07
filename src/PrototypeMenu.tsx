@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
-import { IconAppsOutline, IconChatOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
+import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
 import { DownloadHtml } from './DownloadHtml';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
@@ -67,13 +67,13 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
     </button>
     <div hidden={!open} className="tools-panel" id="prototype-actions">
       <div className="tools-list">
-        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setReview(true); }}
-          contentLeft={<IconChatOutline size="xs" />} text="Режим правок" />
-        <Button as="a" href="#/" stretching="filled" className="tools-action" size="s" view="clear"
+        <Button as="a" href="#/" stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear"
           contentLeft={<IconAppsOutline size="xs" />} text="К списку прототипов" />
-        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={copy}
+        <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setReview(true); }}
+          contentLeft={<IconEditOutline size="xs" />} text="Режим правок" />
+        <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={copy}
           contentLeft={<IconCopyOutline size="xs" />} text="Скопировать ссылку" />
-        <Button stretching="filled" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
+        <Button stretching="filled" contentPlacing="relaxed" className="tools-action" size="s" view="clear" onClick={() => { setOpen(false); setHidden(true); }}
           contentLeft={<IconEyeClosedOutline size="xs" />} text="Скрыть шестерёнку" />
       </div>
       <span className="tools-feedback" role="status">{feedback}</span>
