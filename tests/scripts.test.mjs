@@ -101,6 +101,15 @@ test('создание варианта не перезаписывает сущ
     for (const name of ['lib.mjs', 'prototypes.mjs', 'new-prototype.mjs']) fs.copyFileSync(path.join(root, 'scripts', name), path.join(folder, 'scripts', name));
     const run = (...args) => spawnSync(process.execPath, [path.join(folder, 'scripts/new-prototype.mjs'), ...args], { encoding: 'utf8' });
     assert.equal(run('../outside').status, 1);
+    const help = run('--help');
+    assert.equal(help.status, 0);
+    assert.match(help.stdout, /--reference/);
+    const unsupported = run('my-screen', 'Название', '--category', 'Отчётность');
+    assert.equal(unsupported.status, 1);
+    assert.match(unsupported.stderr, /--category/);
+    assert.match(unsupported.stderr, /meta\.category/);
+    assert.equal(run('my-screen', '--reference').status, 1);
+    assert.deepEqual(fs.readdirSync(path.join(folder, 'src/prototypes')), []);
     assert.equal(run('my-screen', 'Название "с кавычками"').status, 0);
     const file = path.join(folder, 'src/prototypes/my-screen/index.tsx');
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /Collection|TableCanvas/);

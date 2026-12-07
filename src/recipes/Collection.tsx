@@ -1,20 +1,23 @@
 import { useMemo, useRef, useState } from 'react';
+import { useDemoState } from '../review/phoneState';
 import { Button, TextField, ModalDF, PageTitle } from '@daisforge/ui';
-import { Canvas, TableCanvas, type ColumnConfig, type SortColumn } from '@daisforge/ui/components/TableCanvas';
+import { Canvas, TableCanvas, type ColumnConfig, type SortColumn, type TableCanvasEditedCells } from '@daisforge/ui/components/TableCanvas';
 import { formatNumber, initialRows, type CollectionItem } from './data';
 
 export function Collection({ title = 'Коллекция' }: { title?: string }) {
-  const [rows, setRows] = useState<CollectionItem[]>(() => structuredClone(initialRows));
-  const [filter, setFilter] = useState('Все');
-  const [tab, setTab] = useState('all');
-  const [query, setQuery] = useState('');
-  const groupState = useState<string[]>([]);
-  const sorting = useState<readonly SortColumn[]>([]);
-  const selection = useState<ReadonlySet<string>>(new Set());
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('10');
-  const [error, setError] = useState('');
+  const [rows, setRows] = useDemoState<CollectionItem[]>('collection.rows', () => structuredClone(initialRows));
+  const [filter, setFilter] = useDemoState('collection.filter', () => 'Все');
+  const [tab, setTab] = useDemoState('collection.tab', () => 'all');
+  const [query, setQuery] = useDemoState('collection.query', () => '');
+  const groupState = useDemoState<string[]>('collection.groupState', () => []);
+  const sorting = useDemoState<readonly SortColumn[]>('collection.sorting', () => []);
+  const selection = useDemoState<ReadonlySet<string>>('collection.selection', () => new Set());
+  const editing = useDemoState('collection.editing', () => false);
+  const editedCells = useDemoState<TableCanvasEditedCells<string>>('collection.editedCells', () => new Map());
+  const [creating, setCreating] = useDemoState('collection.creating', () => false);
+  const [name, setName] = useDemoState('collection.name', () => '');
+  const [amount, setAmount] = useDemoState('collection.amount', () => '10');
+  const [error, setError] = useDemoState('collection.error', () => '');
   const [tableEpoch, setTableEpoch] = useState(0);
   const snapshot = useRef<CollectionItem[] | null>(null);
   const visible = rows.filter(row => (filter === 'Все' || row.block === filter) && (tab === 'all' || row.score >= 0.8));
@@ -32,7 +35,7 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
     const byId = new Map(changed.map(row => [row.id, row]));
     setRows(previous => previous.map(row => byId.get(row.id) ?? row));
   };
-  const reset = () => { setRows(structuredClone(initialRows)); setFilter('Все'); setTab('all'); setQuery(''); groupState[1]([]); sorting[1]([]); selection[1](new Set()); snapshot.current = null; setTableEpoch(v => v + 1); };
+  const reset = () => { setRows(structuredClone(initialRows)); setFilter('Все'); setTab('all'); setQuery(''); groupState[1]([]); sorting[1]([]); selection[1](new Set()); editing[1](false); editedCells[1](new Map()); snapshot.current = null; setTableEpoch(v => v + 1); };
   function create() {
     const count = Number(amount.replace(',', '.'));
     if (!name.trim() || !Number.isFinite(count) || count < 0) { setError('Введите название и неотрицательное количество.'); return; }
@@ -53,7 +56,7 @@ export function Collection({ title = 'Коллекция' }: { title?: string })
         rowSize: { default: 'big', showInControl: true },
         resizableColumn: true,
         searching: { enabled: true, searchQueryState: [query, setQuery], debounceDelay: 100 },
-        editing: { rowKeyGetter: row => row.id, onRowsChange: updateVisible, onEnableEditing: enable => { snapshot.current = structuredClone(rows); enable(); }, onCancel: disable => { if (snapshot.current) setRows(snapshot.current); snapshot.current = null; disable(); }, onSave: disable => { snapshot.current = null; disable(); } },
+        editing: { enabled: editing, editedCellsState: editedCells, rowKeyGetter: row => row.id, onRowsChange: updateVisible, onEnableEditing: enable => { snapshot.current = structuredClone(rows); enable(); }, onCancel: disable => { if (snapshot.current) setRows(snapshot.current); snapshot.current = null; disable(); }, onSave: disable => { snapshot.current = null; disable(); } },
         selecting: { state: selection, rowKeyGetter: row => row.id, showDefault: true },
         rowsGrouping: { rowKeyGetter: row => row.id, groupByState: groupState },
         sorting: { state: sorting },
