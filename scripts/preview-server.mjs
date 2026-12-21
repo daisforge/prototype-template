@@ -6,9 +6,46 @@ import { root, readJson, writeLocalFile } from './lib.mjs';
 const record = path.join(root, '.local', 'preview-server.json');
 const endpoint = '/__dais/preview-id';
 
+// Выполняется в документе. Нужен видимый текст или графика именно внутри экрана.
+export function inspectScreen(slug) {
+  if (document.querySelector('vite-error-overlay, [data-preview-error]')) return 'error';
+  if (slug === null) return [...document.querySelectorAll('main.gallery .prototype-card[href^="#/"]')].some(visible) ? 'ready' : 'loading';
+  const screen = document.querySelector('[data-prototype]');
+  if (screen?.getAttribute('data-prototype') !== slug) return 'loading';
+  function visible(element) {
+    return element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && element.getBoundingClientRect().width > 0;
+  }
+  const texts = document.createTreeWalker(screen, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode;
+    if (text.textContent.trim() && visible(text.parentElement)) return 'ready';
+  }
+  return [...screen.querySelectorAll('img,svg,canvas,input,textarea,select,button')].some(visible) ? 'ready' : 'waiting';
+}
+
+// Только для проверочного окна в Xvfb. Уникальный заголовок отличает его от стартовой вкладки.
+function signalWindow(marker, inspect) {
+  let failed = false;
+  const fail = () => { failed = true; };
+  addEventListener('error', fail);
+  addEventListener('unhandledrejection', fail);
+  setInterval(() => {
+    const state = failed ? 'error' : inspect(location.hash.slice(2) || null);
+    const title = marker + '-' + state;
+    if (document.title !== title) document.title = title;
+  }, 100);
+}
+
 export function previewServer() {
   return {
     name: 'dais-preview-server',
+    transformIndexHtml(_html, { server, originalUrl }) {
+      if (!server || !originalUrl?.includes('__dais_check=')) return;
+      const marker = new URL(originalUrl, 'http://localhost').searchParams.get('__dais_check');
+      if (!/^dais-[a-f0-9]{32}$/.test(marker)) return;
+      return [{ tag: 'script', injectTo: 'head-prepend',
+        children: '(' + signalWindow + ')(' + JSON.stringify(marker) + ', ' + inspectScreen + ')' }];
+    },
     configureServer(server) {
       const http = server.httpServer;
       if (!http) return;

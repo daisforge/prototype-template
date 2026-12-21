@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { execFile, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parse as parseToml } from 'smol-toml';
@@ -17,7 +18,9 @@ import { root, writeLocalFile } from '../scripts/lib.mjs';
 import { installDependencies } from '../scripts/setup.mjs';
 import { syncSkills } from '../scripts/sync-skills.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
-import { waitForPage } from '../scripts/check-preview.mjs';
+import { DevToolsUnavailable, previewArgs, waitForPage } from '../scripts/check-preview.mjs';
+import { backgroundEnv } from '../scripts/preview-xvfb.mjs';
+import { previewServer } from '../scripts/preview-server.mjs';
 import { workspaceStatus } from '../scripts/workspace.mjs';
 import { createUpdateCheck, templateVersion } from '../scripts/template-version.mjs';
 import { build } from 'vite';
@@ -269,6 +272,75 @@ test('GigaCode останавливает setup и update до изменени�
   assert.equal(onlyGit.status, 1);
   assert.match(onlyGit.stderr, /UserSoft[\s\S]*Git/);
   assert.doesNotMatch(onlyGit.stderr, /Node\.js|npm/);
+});
+
+test('фоновый браузер в Linux не наследует пользовательский дисплей', () => {
+  const env = { PATH: '/bin', DISPLAY: ':1', XAUTHORITY: '/tmp/auth', WAYLAND_DISPLAY: 'wayland-0', WAYLAND_SOCKET: '3' };
+  assert.deepEqual(backgroundEnv(env, 'linux'), { PATH: '/bin' });
+  assert.equal(env.DISPLAY, ':1');
+  assert.equal(backgroundEnv(env, 'darwin'), env);
+});
+
+test('клики требуют Xvfb, сохраняют порядок и принимают только координаты', () => {
+  assert.deepEqual(previewArgs(['collection', '--screenshot']), {
+    slug: 'collection', screenshot: true, xvfb: false, clicks: [],
+  });
+  assert.deepEqual(previewArgs(['--gallery', '--click', '100,220', '--click', '0,5']), {
+    slug: null, screenshot: false, xvfb: true, clicks: ['100,220', '0,5'],
+  });
+  assert.equal(previewArgs(['collection', '--xvfb']).xvfb, true);
+  assert.throws(() => previewArgs(['--gallery', 'collection']));
+  for (const point of ['a,b', '1,-2', '1,2,3', '2,5 click 1']) {
+    assert.throws(() => previewArgs(['collection', '--click', point]), /координаты/);
+  }
+});
+
+test('проверочный заголовок появляется только по специальному запросу на dev-сервере', () => {
+  const { transformIndexHtml } = previewServer();
+  const marker = 'dais-' + 'a'.repeat(32);
+  const originalUrl = '/?__dais_check=' + marker;
+  assert.equal(transformIndexHtml('', { originalUrl }), undefined);
+  assert.equal(transformIndexHtml('', { server: {}, originalUrl: '/' }), undefined);
+  assert.equal(transformIndexHtml('', { server: {}, originalUrl: originalUrl + '%22' }), undefined);
+  const [script] = transformIndexHtml('', { server: {}, originalUrl });
+  assert.ok(script.children.includes(marker));
+});
+
+test('отказ в удалённой отладке распознаётся до тайм-аута, даже если сообщение разбито', async t => {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-devtools-'));
+  t.after(() => fs.rmSync(profile, { recursive: true, force: true }));
+  const child = Object.assign(new EventEmitter(), { exitCode: null, signalCode: null, stderr: new PassThrough() });
+  const page = waitForPage(profile, child);
+  child.stderr.write('DevTools remote debugg');
+  child.stderr.end('ing is disallowed by the system admin.');
+  await assert.rejects(page, DevToolsUnavailable);
+});
+
+test('при отказе CDP в Linux повторяется только обычная проверка, без доступа к рабочему столу', {
+  skip: process.platform !== 'linux',
+}, async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-isolation-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.mkdirSync(path.join(dir, '.local'));
+  fs.writeFileSync(path.join(dir, '.local/preview-server.json'), '{"url":"http://127.0.0.1:5173","id":"test"}');
+  // Подменяем только внешние процессы и ответ Vite. В CI графический сервер не нужен.
+  const browser = path.join(dir, 'browser');
+  fs.writeFileSync(browser, '#!/bin/sh\necho "remote debugging is disallowed" >&2\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(dir, 'xvfb-run'), `#!/bin/sh
+    test -z "$DISPLAY$WAYLAND_DISPLAY$XAUTHORITY" || exit 1
+    test "$1" = "-a" || exit 2
+    echo isolated
+  `, { mode: 0o755 });
+  const check = scenario => promisify(execFile)(process.execPath, ['--input-type=module', '-e', `
+    import { check } from './scripts/check-preview.mjs';
+    globalThis.fetch = async () => new Response('test');
+    await check(null, false, ${scenario ? '() => true' : 'undefined'});
+  `], { cwd: dir, env: { ...process.env, PATH: dir, TMPDIR: dir, DISPLAY: ':1', WAYLAND_DISPLAY: 'wayland-0',
+    XAUTHORITY: 'user', CHROMIUM_EXECUTABLE_PATH: browser } });
+  assert.match((await check(false)).stdout, /isolated/);
+  await assert.rejects(check(true), /DevToolsUnavailable/);
+  assert.deepEqual(fs.readdirSync(dir).filter(name => name.startsWith('dais-')), []);
 });
 
 test('проверка экрана дожидается вкладки после обрыва соединения с DevTools', async t => {

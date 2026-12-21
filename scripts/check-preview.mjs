@@ -6,9 +6,11 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { root } from './lib.mjs';
 import { selectPrototype } from './prototypes.mjs';
-import { activePreview } from './preview-server.mjs';
+import { activePreview, inspectScreen } from './preview-server.mjs';
+import { checkXvfb, backgroundEnv } from './preview-xvfb.mjs';
 
 function browserPath() {
   const windows = process.platform === 'win32';
@@ -32,37 +34,29 @@ function browserPath() {
     if (!candidate) continue;
     try { fs.accessSync(candidate, fs.constants.X_OK); return candidate; } catch { /* Следующий кандидат */ }
   }
-  throw new Error('Браузер не найден. Укажите CHROMIUM_EXECUTABLE_PATH или откройте экран инструментом клиента.');
+  throw new Error('Браузер не найден. Укажите путь к браузеру на базе Chromium в CHROMIUM_EXECUTABLE_PATH.');
 }
 
-// Выполняется в документе. Нужен видимый текст или графика именно внутри экрана.
-function inspectScreen(slug) {
-  if (document.querySelector('vite-error-overlay, [data-preview-error]')) return 'error';
-  if (slug === null) return [...document.querySelectorAll('main.gallery .prototype-card[href^="#/"]')].some(visible) ? 'ready' : 'loading';
-  const screen = document.querySelector('[data-prototype]');
-  if (screen?.getAttribute('data-prototype') !== slug) return 'loading';
-  function visible(element) {
-    return element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && element.getBoundingClientRect().width > 0;
-  }
-  const texts = document.createTreeWalker(screen, NodeFilter.SHOW_TEXT);
-  while (texts.nextNode()) {
-    const text = texts.currentNode;
-    if (text.textContent.trim() && visible(text.parentElement)) return 'ready';
-  }
-  return [...screen.querySelectorAll('img,svg,canvas,input,textarea,select,button')].some(visible) ? 'ready' : 'waiting';
-}
+export class DevToolsUnavailable extends Error {}
 
 // Файл с портом может появиться раньше, чем DevTools начнёт отвечать и откроет вкладку.
 export async function waitForPage(profile, child) {
   const portFile = path.join(profile, 'DevToolsActivePort');
   const deadline = AbortSignal.timeout(30_000);
   let launchError;
+  let stderr = '';
+  child.stderr?.setEncoding('utf8').on('data', chunk => {
+    if (/remote debugging is disallowed/i.test(stderr + chunk)) {
+      launchError = new DevToolsUnavailable('Браузер запретил удалённую отладку.');
+    }
+    stderr = (stderr + chunk).slice(-128);
+  });
   child.once('error', error => { launchError = error; });
   let reason = 'нет порта DevTools';
   while (!deadline.aborted) {
     if (launchError) throw launchError;
     if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error('Браузер завершился до открытия вкладки (' + (child.signalCode ?? child.exitCode) + ')');
+      throw new DevToolsUnavailable('Браузер завершился до открытия вкладки (' + (child.signalCode ?? child.exitCode) + ')');
     }
     let port;
     try {
@@ -85,18 +79,34 @@ export async function waitForPage(profile, child) {
     }
     await delay(80);
   }
-  throw new Error('DevTools не готов за 30 секунд: ' + reason);
+  throw new DevToolsUnavailable('DevTools не готов за 30 секунд: ' + reason);
 }
 
-export async function check(slug, screenshot, scenario) {
+export async function check(slug, screenshot, scenario, { xvfb, clicks = [] } = {}) {
   const server = await activePreview();
   if (!server) throw new Error('Запустите npm run dev в папке этого проекта.');
   const executable = browserPath();
   const url = server.url + (slug === null ? '/' : '/#/' + slug);
+  if (!xvfb && !clicks.length) {
+    try {
+      return await checkCdp(executable, url, slug, screenshot, scenario);
+    } catch (error) {
+      // Не скрываем ошибку рендера и не пропускаем сценарий, требующий CDP.
+      if (!(error instanceof DevToolsUnavailable) || process.platform !== 'linux' || scenario) throw error;
+      console.warn(error.message + ' Пробуем отдельный дисплей Xvfb.');
+    }
+  }
+  if (scenario) throw new Error('Для сценария JavaScript требуется CDP.');
+  await checkXvfb(executable, url, clicks);
+}
+
+async function checkCdp(executable, url, slug, screenshot, scenario) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-preview-'));
   const child = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--remote-debugging-address=127.0.0.1',
-    '--remote-debugging-port=0', '--window-size=1440,1000', '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
+    '--remote-debugging-port=0', '--window-size=1440,1000', '--user-data-dir=' + profile, 'about:blank'], {
+    env: backgroundEnv(), stdio: ['ignore', 'ignore', 'pipe'],
+  });
   let socket;
   let nextId = 0;
   const pending = new Map();
@@ -157,21 +167,38 @@ export async function check(slug, screenshot, scenario) {
       socket.close();
     }
     if (child.pid && child.exitCode === null && child.signalCode === null) {
-      try { await once(child, 'exit', { signal: AbortSignal.timeout(1500) }); }
+      if (!socket) child.kill();
+      try { await once(child, 'close', { signal: AbortSignal.timeout(1500) }); }
       catch {
-        child.kill();
-        await once(child, 'exit', { signal: AbortSignal.timeout(3000) });
+        if (child.exitCode === null && !child.signalCode) {
+          child.kill('SIGKILL');
+          await once(child, 'exit', { signal: AbortSignal.timeout(3000) });
+        }
       }
     }
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 });
+    await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 6, retryDelay: 100 });
   }
+}
+
+export function previewArgs(args) {
+  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: {
+    gallery: { type: 'boolean' }, screenshot: { type: 'boolean' }, xvfb: { type: 'boolean' },
+    click: { type: 'string', multiple: true, default: [] },
+  } });
+  if (positionals.length > 1 || (values.gallery && positionals.length)) {
+    throw new Error('prototype:check -- <slug> | --gallery [--screenshot] [--xvfb] [--click X,Y]');
+  }
+  for (const point of values.click) {
+    if (!/^\d{1,4},\d{1,4}$/.test(point)) throw new Error('Укажите координаты в пикселях: --click X,Y');
+  }
+  return { slug: values.gallery ? null : positionals[0], screenshot: !!values.screenshot,
+    xvfb: !!values.xvfb || values.click.length > 0, clicks: values.click };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const [slug, flag, ...extra] = process.argv.slice(2);
-    if (extra.length || (flag && flag !== '--screenshot')) throw new Error('prototype:check -- <slug> | --gallery [--screenshot]');
-    const selected = slug === '--gallery' ? null : selectPrototype(root, slug);
+    const options = previewArgs(process.argv.slice(2));
+    const selected = options.slug === null ? null : selectPrototype(root, options.slug);
     if (selected) {
       try {
         const { checkComponents, printComponentWarnings } = await import('./check-components.mjs');
@@ -182,7 +209,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         console.warn('Не удалось проверить компоненты. ' + error.message);
       }
     }
-    await check(selected, flag === '--screenshot');
+    await check(selected, options.screenshot, undefined, options);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
