@@ -33,7 +33,13 @@ function isGeneratedEntry(config, projectRoot) {
 }
 
 function readMcpConfig(jsonc, file) {
-  const source = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}\n';
+  let source;
+  try {
+    source = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    source = '{}\n';
+  }
   const errors = [];
   const settings = jsonc.parse(source, errors, { allowTrailingComma: true });
   if (errors.length || !isObject(settings) || (settings.mcpServers !== undefined && !isObject(settings.mcpServers))) {
@@ -54,6 +60,24 @@ function validatePermissions({ file, settings }) {
   }
 }
 
+// Compare the fixed parts conservatively. A narrower restriction on arguments
+// also rules out seeding a broader command, including its Windows spelling.
+function overlapsRestriction(rule, restriction) {
+  const pattern = restriction.trim();
+  if (pattern === 'Bash' || pattern === 'Skill') return rule.startsWith(pattern + '(');
+  if (!pattern.startsWith('Bash(') || !rule.startsWith('Bash(')) {
+    return pattern.includes('*') ? rule.startsWith(pattern.split('*', 1)[0]) : rule === pattern;
+  }
+  const prefix = value => {
+    const command = value.slice(5, -1).trim().toLowerCase().replace(/\s+/g, ' ')
+      .replace(/:\*$/, ' *').replace(/^npm\.cmd(?= |$)/, 'npm');
+    return command.includes('*') ? command.split('*', 1)[0] : command + ' ';
+  };
+  const allowed = prefix(rule);
+  const restricted = prefix(pattern);
+  return allowed.startsWith(restricted) || restricted.startsWith(allowed);
+}
+
 function addGigaCodeDefaults(jsonc, workspace, profile, allowMcp) {
   const { settings } = workspace;
   let { source } = workspace;
@@ -64,14 +88,12 @@ function addGigaCodeDefaults(jsonc, workspace, profile, allowMcp) {
   }
   const permissions = [settings.permissions ?? {}, profile.permissions ?? {}];
   const existing = new Set(permissions.flatMap(({ allow }) => allow ?? []));
-  // Keep the Windows npm.cmd alias subject to the same explicit restrictions.
-  const normalize = rule => rule.trim().replace('Bash(npm.cmd ', 'Bash(npm ');
-  const restricted = new Set(permissions.flatMap(({ ask = [], deny = [] }) => [...ask, ...deny]).map(normalize));
+  const restricted = permissions.flatMap(({ ask = [], deny = [] }) => [...ask, ...deny]);
   const rules = gigaCodeDefaults.permissions.allow.filter(rule => allowMcp || !rule.startsWith('mcp__'));
   if (process.platform === 'win32') {
     rules.push(...rules.filter(rule => rule.startsWith('Bash(npm ')).map(rule => rule.replace('npm ', 'npm.cmd ')));
   }
-  const added = rules.filter(rule => !existing.has(rule) && !restricted.has(normalize(rule)));
+  const added = rules.filter(rule => !existing.has(rule) && !restricted.some(item => overlapsRestriction(rule, item)));
   if (!added.length) return source;
   if (!settings.permissions?.allow) return setValue(jsonc, source, ['permissions', 'allow'], added);
   // Append in place so comments next to existing rules survive.
@@ -128,12 +150,12 @@ export async function writeAgentConfigs(projectRoot, { client, gigacodeDir } = {
     try {
       profile = { file, ...readMcpConfig(jsonc, file) };
     } catch (error) {
-      if (client === 'gigacode') console.warn(`○ MCP в профиле GigaCode: ${error.message}`);
+      if (client === 'gigacode') console.warn(`○ Не удалось прочитать профиль GigaCode. Выдача разрешений отложена. ${error.message}`);
     }
   }
   // Seed once per checkout. A later update must not regrant a rule the user removed.
   const marker = path.join(projectRoot, '.local', 'gigacode-defaults-applied');
-  const applyDefaults = client === 'gigacode' && !fs.existsSync(marker);
+  const applyDefaults = client === 'gigacode' && (!gigacodeDir || profile) && !fs.existsSync(marker);
   if (applyDefaults) {
     validatePermissions(workspace);
     if (profile) validatePermissions(profile);

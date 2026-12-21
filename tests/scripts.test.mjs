@@ -176,6 +176,44 @@ test('GigaCode сохраняет настройки, комментарии и 
   assert.ok(!permissions.allow.some(rule => rule.startsWith('mcp__') || /npm(?:\.cmd)? run (doctor|typecheck|build)/.test(rule)));
 });
 
+test('ограничения GigaCode по префиксу и шаблону охватывают npm и npm.cmd', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-giga-prefix-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const [index, restriction] of ['Bash(npm run *)', 'Bash(npm.cmd run)', 'Bash(npm:*)', 'Bash(npm.cmd *)'].entries()) {
+    const project = path.join(root, String(index));
+    const gigacodeDir = path.join(project, 'profile');
+    const file = path.join(project, '.gigacode/settings.json');
+    fs.mkdirSync(gigacodeDir, { recursive: true });
+    fs.mkdirSync(path.dirname(file));
+    fs.writeFileSync(path.join(gigacodeDir, 'settings.json'), JSON.stringify({ permissions: { deny: [restriction] } }));
+    fs.writeFileSync(file, JSON.stringify({ permissions: { ask: ['Bash(node scripts/workspace.mjs use private)', 'mcp__dais-ui__*'] } }));
+    await writeAgentConfigs(project, { client: 'gigacode', gigacodeDir });
+    const { permissions } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(permissions.allow, ['Skill(dais-prototype)', 'Skill(dais-export-html)', 'Bash(node scripts/workspace.mjs status *)']);
+  }
+});
+
+test('ошибка чтения профиля GigaCode откладывает выдачу разрешений до следующего setup', async t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-giga-retry-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const gigacodeDir = path.join(project, 'profile');
+  const profile = path.join(gigacodeDir, 'settings.json');
+  const workspace = () => JSON.parse(fs.readFileSync(path.join(project, '.gigacode/settings.json'), 'utf8'));
+  const marker = path.join(project, '.local/gigacode-defaults-applied');
+  fs.mkdirSync(gigacodeDir);
+  fs.writeFileSync(profile, '{bad');
+  await writeAgentConfigs(project, { client: 'gigacode', gigacodeDir });
+  assert.equal(fs.readFileSync(profile, 'utf8'), '{bad');
+  assert.deepEqual(Object.keys(workspace()), ['mcpServers']);
+  assert.equal(fs.existsSync(marker), false);
+  fs.writeFileSync(profile, JSON.stringify({ permissions: { ask: ['Bash(npm.cmd run build *)'] } }));
+  await writeAgentConfigs(project, { client: 'gigacode', gigacodeDir });
+  const rules = workspace().permissions.allow;
+  assert.ok(!rules.some(rule => rule.includes('run build')));
+  assert.ok(rules.includes('Bash(npm run dev)'));
+  assert.equal(fs.existsSync(marker), true);
+});
+
 test('только явный выбор GigaCode добавляет разрешения, повреждённые настройки не меняются', async t => {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-giga-invalid-'));
   t.after(() => fs.rmSync(project, { recursive: true, force: true }));

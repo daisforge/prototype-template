@@ -13,10 +13,11 @@ import version from '../template-version.json' with { type: 'json' };
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dais smoke '));
 const foreign = path.join(home, 'another workspace');
 const slug = 'pilot-smoke';
-const marker = path.join(root, '.local', 'dais-prototype.json');
-const originalMarker = fs.existsSync(marker) ? fs.readFileSync(marker) : undefined;
 const cache = path.join(root, '.local', 'template-update.json');
-const originalCache = fs.existsSync(cache) ? fs.readFileSync(cache) : undefined;
+const projectSettings = [path.join(root, '.gigacode', 'settings.json'), path.join(root, '.mcp.json')];
+const snapshots = [cache, path.join(root, '.local', 'dais-prototype.json'),
+  path.join(root, '.local', 'gigacode-defaults-applied'), ...projectSettings]
+  .map(file => [file, fs.existsSync(file) ? fs.readFileSync(file) : undefined]);
 const variant = path.join(root, 'src', 'prototypes', slug);
 assert.ok(!fs.existsSync(variant), 'Папка для проверки свободна');
 
@@ -37,7 +38,6 @@ try {
   fs.writeFileSync(config, '{"mcpServers":{"other":{"command":"other"}},"otherSetting":true}');
 
   const options = { client: 'gigacode', skill: downloaded, profileDir: home };
-  const projectSettings = [path.join(root, '.gigacode', 'settings.json'), path.join(root, '.mcp.json')];
   const profileServer = () => JSON.parse(fs.readFileSync(config, 'utf8')).mcpServers['dais-ui'];
   const assertProfileOnly = () => {
     assert.equal(profileServer().cwd, root);
@@ -200,9 +200,9 @@ import { Button } from '@daisforge/ui';
   } finally { await server.close(); }
 } finally {
   fs.rmSync(variant, { recursive: true, force: true });
-  if (originalCache) fs.writeFileSync(cache, originalCache);
-  else fs.rmSync(cache, { force: true });
-  if (originalMarker) fs.writeFileSync(marker, originalMarker);
-  else fs.rmSync(marker, { force: true });
+  for (const [file, original] of snapshots) {
+    if (original === undefined) fs.rmSync(file, { force: true });
+    else fs.writeFileSync(file, original);
+  }
   fs.rmSync(home, { recursive: true, force: true });
 }
