@@ -42,7 +42,7 @@ try {
   const assertProfileOnly = () => {
     assert.equal(profileServer().cwd, root);
     for (const file of projectSettings) {
-      if (fs.existsSync(file)) assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).mcpServers['dais-ui'], undefined);
+      if (fs.existsSync(file)) assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).mcpServers?.['dais-ui'], undefined);
     }
   };
   const profileSkill = path.join(home, '.gigacode', 'skills', 'dais-prototypes', 'SKILL.md');
@@ -52,6 +52,12 @@ try {
   const registryFile = path.join(home, '.dais-prototypes', 'project.json');
   fs.mkdirSync(registryFile, { recursive: true });
   await setup(options);
+  const workspace = JSON.parse(fs.readFileSync(projectSettings[0], 'utf8'));
+  assert.equal(workspace.tools.sandbox, 'workspace');
+  assert.equal(workspace.tools.approvalMode, 'auto-edit');
+  assert.ok(workspace.permissions.allow.includes('Bash(node scripts/workspace.mjs use *)'));
+  assert.ok(workspace.permissions.allow.includes('Bash(npm run prototype:check -- *)'));
+  assert.equal(JSON.parse(fs.readFileSync(config, 'utf8')).permissions, undefined);
   assert.ok(fs.readFileSync(profileSkill, 'utf8').includes(JSON.stringify(root)));
   fs.rmdirSync(registryFile);
   assertProfileOnly();

@@ -1,0 +1,35 @@
+{
+  "tools": {
+    "sandbox": "workspace",
+    "approvalMode": "auto-edit"
+  },
+  "permissions": {
+    "allow": [
+      "Skill(dais-prototype)",
+      "Skill(dais-export-html)",
+      "Bash(node scripts/workspace.mjs status *)",
+      "Bash(node scripts/workspace.mjs use *)",
+      "Bash(npm run dev)",
+      "Bash(npm run prototype:new -- *)",
+      "Bash(npm run prototype:check -- *)",
+      "Bash(npm run components:check -- *)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run doctor)",
+      "Bash(npm run mcp:check)",
+      "Bash(npm run build)",
+      "Bash(npm run export:html -- *)",
+      "mcp__dais-ui__get_installation_guide",
+      "mcp__dais-ui__list_categories",
+      "mcp__dais-ui__list_components",
+      "mcp__dais-ui__search_components",
+      "mcp__dais-ui__get_component",
+      "mcp__dais-ui__get_component_props",
+      "mcp__dais-ui__get_component_examples",
+      "mcp__dais-ui__list_features",
+      "mcp__dais-ui__get_feature",
+      "mcp__dais-ui__get_feature_examples",
+      "mcp__dais-ui__get_type",
+      "mcp__dais-ui__get_chart_guide"
+    ]
+  }
+}
