@@ -190,12 +190,22 @@ import { Button } from '@daisforge/ui';
     assert.equal((await download(slug, 'https://other.invalid')).status, 403);
     assert.equal((await download(slug, url.origin, 'GET')).status, 405);
     assert.equal((await download('no-such-screen', url.origin)).status, 404);
+    assert.equal((await download(slug + '.jsx', 'https://other.invalid')).status, 403);
+    assert.equal((await download(slug + '.jsx', url.origin, 'GET')).status, 405);
+    assert.equal((await download('no-such-screen.jsx', url.origin)).status, 404);
+    const code = await download(slug + '.jsx', url.origin);
+    assert.equal(code.status, 200);
+    assert.equal(code.headers.get('Content-Disposition'), `attachment; filename="${slug}.jsx"`);
+    const jsx = await code.text();
+    assert.match(jsx, /Проверка пилота/);
+    assert.match(jsx, /<PageTitle/);
+    assert.doesNotMatch(jsx, /Скачать JSX|jsx-runtime|from ['"]\.|AppProviders|GlobalStyle|PageLayout|PopupProvider/);
     const response = await download(slug, url.origin);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('Content-Disposition'), `attachment; filename="${slug}.html"`);
     const html = await response.text();
     assert.match(html, /Проверка пилота/);
-    assert.doesNotMatch(html, /Скачать HTML|<script[^>]+src=|__dais\/version/);
+    assert.doesNotMatch(html, /Скачать HTML|Скачать JSX|<script[^>]+src=|__dais\/version/);
     console.log('✓ localhost вернул автономный HTML выбранного экрана.');
   } finally { await server.close(); }
 } finally {

@@ -19,6 +19,7 @@ import { root, writeLocalFile } from '../scripts/lib.mjs';
 import { installDependencies } from '../scripts/setup.mjs';
 import { syncSkills } from '../scripts/sync-skills.mjs';
 import { selectPrototype } from '../scripts/prototypes.mjs';
+import { exportJsx } from '../scripts/export-jsx.mjs';
 import { DevToolsUnavailable, previewArgs, waitForPage } from '../scripts/check-preview.mjs';
 import { backgroundEnv } from '../scripts/preview-xvfb.mjs';
 import { previewServer } from '../scripts/preview-server.mjs';
@@ -326,6 +327,67 @@ test('экспорт требует выбор при нескольких ва�
   } finally { fs.rmSync(folder, { recursive: true, force: true }); }
 });
 
+test('экспорт JSX переносит только граф выбранного экрана и сохраняет JSX и импорты DAIS', async t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'dais-jsx-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const put = (file, source) => {
+    const target = path.join(project, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, source);
+  };
+  put('package.json', JSON.stringify({ dependencies: { '@daisforge/ui': '1.32.0' } }));
+  put('src/recipes/Item.tsx', `
+    import { Button } from '@daisforge/ui';
+    import icon from './logo.svg?inline';
+    export function Item({ title }: { title: string }) {
+      return <Button text={title} contentLeft={<img src={icon} />} />;
+    }`);
+  put('src/recipes/logo.svg', '<svg/>');
+  put('src/prototypes/other/index.tsx', "export default 'OTHER_SCREEN';");
+  put('src/prototypes/selected/data.ts', "export const title: string = 'Инициативы';");
+  const entry = 'src/prototypes/selected/index.tsx';
+  put(entry, `
+    import { Item } from '../../recipes/Item';
+    import { title } from './data';
+    export const meta = { title };
+    export default function Prototype() { return <Item title={title} />; }`);
+  const source = await exportJsx('selected', project);
+  assert.match(source, /<Button/);
+  assert.match(source, /from '@daisforge\/ui'/);
+  assert.match(source, /data:image\/svg\+xml;base64,/);
+  assert.match(source, /Инициативы/);
+  assert.match(source, /export \{ Prototype as default \}/);
+  assert.doesNotMatch(source, /AppProviders|PageLayout|\bmeta\b|GlobalStyle|PopupProvider/);
+  assert.doesNotMatch(source, /: string|OTHER_SCREEN|from ['"]\.|jsx-runtime/);
+  put('src/prototypes/selected/data.ts', "export const title = 'Изменено';");
+  assert.match(await exportJsx('selected', project), /Изменено/);
+  put('.references/source.png', 'PRIVATE');
+  for (const id of ['../../../.references/source.png', '../other']) {
+    put(entry, `import value from '${id}'; export const meta = {}; export default value;`);
+    await assert.rejects(exportJsx('selected', project), /за пределами выбранного прототипа/);
+  }
+});
+
+test('экспорт JSX оставляет экран, состояние, вид компонентов и обработчики без инструментов галереи', async () => {
+  for (const slug of ['collection', 'dashboard', 'initiative']) {
+    const source = await exportJsx(slug);
+    assert.doesNotMatch(source, /\b(AppProviders|PrototypePage|PageLayout|GlobalStyle|PopupProvider|NotificationsProvider|Variant|useDemoState|meta)\b/);
+    assert.doesNotMatch(source, /data-dais-variant|prototypeState|frameElement|location\.hash|usePhoneValue/);
+    assert.match(source, /\buseState\(/);
+    assert.match(source, /\baddNotification\(/);
+    if (slug === 'collection') {
+      assert.match(source, /<SegmentProvider/);
+      assert.match(source, /<Button\s+size="s" view="accent"/);
+      assert.match(source, /<TableCanvas/);
+    } else if (slug === 'initiative') {
+      assert.match(source, /view=\{statusViews\[row.status\]\}/);
+      assert.match(source, /onBackClick=\{draft \? cancel : onBack\}/);
+    } else {
+      assert.match(source, /<GridDND/);
+    }
+  }
+});
+
 test('Vite экспортирует только выбранный модуль и отклоняет исходные PNG в обеих сборках', async () => {
   // На Windows Vite и Rollup ожидают, что точка входа и каталог сборки на одном диске.
   const local = path.join(root, '.local');
@@ -340,7 +402,7 @@ test('Vite экспортирует только выбранный модуль
     put('package.json', '{"type":"module"}');
     fs.symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'junction');
     for (const name of ['vite.config.ts', 'index.html', 'src/mark.svg', 'template-version.json',
-      ...['prototypes', 'dev-export', 'preview-server', 'template-version', 'workspace', 'export-html', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`),
+      ...['prototypes', 'dev-export', 'preview-server', 'template-version', 'workspace', 'export-html', 'export-jsx', 'content-jsx', 'check-html', 'lib'].map(name => `scripts/${name}.mjs`),
     ]) put(name, fs.readFileSync(path.join(root, name)));
     put('src/main.tsx', "import a from './prototypes/first'; import b from './prototypes/second'; console.log('GALLERY_MARKER', a, b);");
     put('src/standalone.tsx', "import screen from 'virtual:dais-prototype'; console.log(screen);");

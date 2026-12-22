@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@daisforge/ui';
 import { textSecondary } from '@daisforge/ui/tokens';
 import { IconAppsOutline, IconEditOutline, IconCopyOutline, IconEyeClosedOutline, IconSettingsOutline } from '@daisforge/ui/icons';
-import { DownloadHtml } from './DownloadHtml';
+import { PrototypeDownloads } from './PrototypeDownloads';
 
 const ReviewMode = lazy(() => import('./review/ReviewMode').then(module => ({ default: module.ReviewMode })));
 const hiddenKey = 'dais-prototype-tools-hidden';
@@ -78,7 +78,7 @@ export function PrototypeMenu({ slug, title, canDownload }: { slug: string; titl
           contentLeft={<IconEyeClosedOutline size="xs" color={textSecondary} />} text="Скрыть шестерёнку" />
       </div>
       <span className="tools-feedback" role="status">{feedback}</span>
-      {canDownload && <DownloadHtml slug={slug} />}
+      {canDownload && <PrototypeDownloads slug={slug} />}
       <small>Скрыть или вернуть <kbd>Ctrl + P</kbd></small>
     </div>
     {review && <Suspense fallback={null}><ReviewMode slug={slug} title={title} onClose={() => {

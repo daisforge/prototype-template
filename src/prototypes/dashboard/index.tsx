@@ -10,8 +10,9 @@ import { WidgetMenu, WidgetSettings } from './Controls';
 import { chartsIn, initial, isDefault, layoutKey, reorder, visibleItems, type ChartId, type Size } from './widgets';
 import { getReport, periods } from './data';
 
+const title = 'Дашборд обращений';
 export const meta = {
-  title: 'Дашборд обращений',
+  title,
   description: 'Восемь показателей поддержки. Выберите месяц, настройте состав и расположение виджетов.',
   category: 'Аналитика',
 };
@@ -109,7 +110,7 @@ export default function Prototype() {
   const gridKey = columns + '-' + layoutKey(items);
   const draggable = columns > 1 && items.length > 1;
   return <NotificationsProvider placement="bottom-right"><Page ref={page}>
-    <Layout variant="V1_1" headerSlot={<PageTitle title={meta.title} />}
+    <Layout variant="V1_1" headerSlot={<PageTitle title={title} />}
       mainSlot={<Area>
         <FiltersActions mainBlockElementsWidth={phone ? '1fr auto' : '176px'}
           mainBlock={<>

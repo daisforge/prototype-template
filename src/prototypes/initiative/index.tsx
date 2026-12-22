@@ -16,9 +16,7 @@ export const meta = {
   order: 2,
 };
 
-const hasGallery = location.protocol !== 'file:' && new URLSearchParams(location.search).get('standalone') !== '1';
-
-export default function Prototype() {
+export default function Prototype({ onBack }: { onBack?: () => void }) {
   const [row, setRow] = useDemoState('initiative.row', () => initialRows[0]);
   const [draft, setDraft] = useDemoState<InitiativeDraft | undefined>('initiative.draft', () => undefined);
   const [submitted, setSubmitted] = useDemoState('initiative.submitted', () => false);
@@ -62,7 +60,7 @@ export default function Prototype() {
     <ActionBotPanelPage>
       <PageTitle
         title={draft ? 'Редактирование инициативы' : `Инициатива ${row.id}`}
-        showBackButton={!!draft || hasGallery} onBackClick={draft ? cancel : () => { location.hash = '#/'; }}
+        showBackButton={!!draft || !!onBack} onBackClick={draft ? cancel : onBack}
         titleSlot={!draft && <Variant id="initiative.status" component="Badge"
           initial={{ appearance: 'transparent', view: statusViews[row.status] }}>
           {props => <Badge text={row.status} {...props} />}

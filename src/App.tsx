@@ -4,7 +4,10 @@ import { Gallery } from './Gallery';
 import { TemplateUpdate, useTemplateUpdate } from './TemplateUpdate';
 import { PrototypeMenu } from './PrototypeMenu';
 
-type PrototypeModule = { meta: { title: string; description: string; category: string; order?: number }; default: ComponentType };
+type PrototypeModule = {
+  meta: { title: string; description: string; category: string; order?: number };
+  default: ComponentType<{ onBack?: () => void }>;
+};
 const modules = import.meta.glob<PrototypeModule>('./prototypes/*/index.tsx', { eager: true });
 const previews = import.meta.glob<string>('./prototypes/*/preview.webp', { eager: true, import: 'default' });
 const prototypes = Object.entries(modules).map(([file, module]) => ({
@@ -30,12 +33,14 @@ export function App() {
   const update = useTemplateUpdate(localDev && !(standalone && window.self !== window.top));
   const notice = localDev && update && <TemplateUpdate compact={Boolean(route)} {...update} />;
   const Screen = current?.default;
+  const inGallery = !standalone && location.protocol !== 'file:';
+  const backToGallery = () => { location.hash = '#/'; };
   return <PrototypeShell key={route} slug={current?.id} tools={<>
     {route && notice}
-    {current && !standalone && location.protocol !== 'file:' &&
+    {current && inGallery &&
       <PrototypeMenu slug={current.id} title={current.meta.title} canDownload={localDev} />}
   </>}>
-    {Screen ? <Screen /> : route
+    {Screen ? <Screen onBack={inGallery ? backToGallery : undefined} /> : route
       ? <main className="empty-state"><h1>Такого варианта пока нет</h1><a href="#/">Открыть галерею</a></main>
       : <Gallery prototypes={personal} examples={examples} showExamples={showExamples} onShowExamples={setSelectedExamples}>
           {notice}
