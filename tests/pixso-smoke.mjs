@@ -120,3 +120,81 @@ export async function checkPixsoTableState() {
   assert.equal(shown.rows.at(-1).name, 'Итого (4)');
   assert.equal(shown.tableConfig.selecting.showDefault, true);
 }
+
+const marks = `import { useState, useSyncExternalStore } from 'react';
+import { Button, FiltersActions, Flow, ModalDFConfirmation, PageTitle, SegmentGroup, SegmentProvider } from '@daisforge/ui';
+import { Canvas, TableCanvas, type ColumnConfig, type SortColumn } from '@daisforge/ui/components/TableCanvas';
+import { useDemoState } from '../../review/phoneState';
+export const meta = { title: 'Проверка состояния', description: '', category: 'Прототип', status: 'Черновик' };
+type Row = { id: string; state: string; area: string };
+const rows: Row[] = [{ id: '1', state: 'Готово', area: 'f' }, { id: '2', state: 'Отказ', area: 'f' }, { id: '3', state: 'Готово', area: 'f' }];
+const columns: ColumnConfig<Row>[] = [
+  { key: 'id', name: 'Номер', width: 60, sortingType: 'stringSort' },
+  { key: 'state', name: 'Статус', width: 200, renderCell: ({ row }) => <Canvas.Container><Canvas.Badge size="m" text={row.state} view={row.state === 'Отказ' ? 'negative' : 'positive'} /></Canvas.Container> },
+  { key: 'area', name: 'Направление', width: 200, filtering: { component: 'select', keyInFilterState: 'area', filter: { typeOfValue: 'multiple' },
+    selectOptions: { type: 'constant', options: [{ value: 'f', text: 'Финансы' }, { value: 'a', text: 'Аналитика' }] } } },
+];
+const narrow = window.matchMedia('(max-width: 767px)');
+export default function PilotSmoke() {
+  const compact = useSyncExternalStore(() => () => {}, () => narrow.matches);
+  const [step, setStep] = useDemoState('smoke.step', () => 0);
+  const [opened, setOpened] = useState(false);
+  const selection = useState<ReadonlySet<string>>(() => new Set(['1', '3']));
+  const sorting = useState<readonly SortColumn[]>(() => [{ columnKey: 'id', direction: 'ASC' }]);
+  const filters = useState<Record<string, unknown>>(() => ({ area: ['f'] }));
+  return <Flow orientation="vertical" mainAxisGap="16px">
+    <PageTitle title={(compact ? 'Узкий' : 'Широкий') + ' экран, шаг ' + step} />
+    <Button id="next-step" size="s" onClick={() => setStep(step + 1)}>Дальше</Button>
+    <Button id="open" size="s" onClick={() => setOpened(true)}>Открыть</Button>
+    <SegmentProvider selected={['all']} singleSelectedRequired><SegmentGroup size="xs">
+      <FiltersActions.SegmentItem view="secondary" value="all" label="Все" contentRight="12" />
+      <FiltersActions.SegmentItem view="secondary" value="mine" label="Мои" />
+    </SegmentGroup></SegmentProvider>
+    <TableCanvas rows={rows} columnConfig={columns} tableConfig={{ containerStyle: { height: 320 },
+      selecting: { state: selection, rowKeyGetter: row => row.id, showDefault: true }, sorting: { state: sorting },
+      filtering: { state: filters as never, filtersInfo: { area: { label: 'Направление работ', clearedValue: [] } } },
+      columnsControl: { enable: true, pinning: true, reorderingHeader: true, pinnedDefault: ['id'] },
+      controlBlock: { massActionPanel: { buttons: [{ type: 'button', view: 'negative', text: 'Удалить', onClick: () => {} }] } } }} />
+    <ModalDFConfirmation opened={opened} onClose={() => setOpened(false)} content={{ header: 'Продолжить?', mainButton: { text: 'Да' } }} />
+  </Flow>;
+}
+`;
+
+/** Состояние таблицы (выбранные строки, фильтры, сортировка, закрепление, цвет статуса) и съёмка на 1920 из узкого окна. */
+export async function checkPixsoMarks(slug, screenFile) {
+  fs.writeFileSync(screenFile, marks);
+  const shots = await checkPreview(slug, false, async () => {
+    const pause = () => new Promise(resolve => setTimeout(resolve, 300));
+    const { captureScreen } = await import('/src/pixso/wide.ts');
+    document.querySelector('#next-step').click();
+    await pause();
+    const wide = await captureScreen(location.hash.slice(2));
+    document.querySelector('#open').click();
+    await pause();
+    return { own: window.innerWidth, wide, opened: await captureScreen(location.hash.slice(2)), frames: document.querySelectorAll('iframe').length };
+  }, { width: 612 });
+  const title = shot => shot.json.body.find(block => block.type === 'pageTitle').title;
+
+  assert.ok(shots.own < 768, 'Окно проверки узкое');
+  assert.equal(shots.wide.width, 1920);
+  assert.equal(shots.wide.json.source.viewport[0], 1920);
+  assert.equal(title(shots.wide), 'Широкий экран, шаг 1');
+  assert.equal(shots.frames, 0, 'Скрытая копия убрана');
+  // Окно открыто через useState, в копию оно не попадает: снимаем то, что видит человек.
+  assert.equal(shots.opened.narrow, true);
+  assert.equal(title(shots.opened), 'Узкий экран, шаг 1');
+  assert.match(JSON.stringify(shots.opened.json.overlays), /Продолжить/);
+
+  const table = tableIn(shots.wide.json.body)[0];
+  const { selecting, filtering, sorting, columnsControl, controlBlock } = table.tableConfig;
+  assert.deepEqual(selecting.selectedRows, [0, 2]);
+  assert.deepEqual(filtering.applied, [{ key: 'area', label: 'Направление работ', values: ['Финансы'] }]);
+  assert.deepEqual(sorting.sorted, [{ key: 'id', direction: 'ASC' }]);
+  assert.deepEqual(columnsControl.pinned, ['id']);
+  assert.deepEqual(controlBlock.massActionPanel.buttons, [{ text: 'Удалить', view: 'negative' }]);
+  const [id, state] = table.columnConfig;
+  assert.ok(id.width > 60, 'Ширина столбца с экрана, а не из кода: ' + id.width);
+  assert.deepEqual(state.renderCell.byText, { Готово: { view: 'positive' }, Отказ: { view: 'negative' } });
+  const segment = shots.wide.json.body.find(block => block.name === 'SegmentGroup');
+  assert.deepEqual(segment.items, [{ text: 'Все', active: true, view: 'secondary', textRight: '12' }, { text: 'Мои', view: 'secondary' }]);
+}

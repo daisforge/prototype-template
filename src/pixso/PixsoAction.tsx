@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@daisforge/ui';
 import { textSecondary } from '@daisforge/ui/tokens';
 import { IconCopyOutline, IconDownload } from '@daisforge/ui/icons';
-import type { PixsoCapture } from './capture';
+import type { PixsoCapture } from './types';
 
 function download({ text, fileName }: PixsoCapture) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -24,8 +24,8 @@ export default function PixsoAction({ kind, slug, onMessage }: {
     setBusy(true);
     onMessage('');
     try {
-      const { capturePrototype } = await import('./capture');
-      const result = await capturePrototype(slug);
+      const { captureScreen } = await import('./wide');
+      const result = await captureScreen(slug);
       let done = 'Файл скачан';
       if (copy) {
         try {
@@ -36,7 +36,9 @@ export default function PixsoAction({ kind, slug, onMessage }: {
       if (done !== 'Скопировано в буфер') download(result);
       const { errors } = result.report;
       if (errors.length) console.warn('Экран для Pixso, не удалось прочитать:\n' + errors.join('\n'));
-      onMessage(errors.length ? `${done}, но не всё прочиталось. Подробности в консоли браузера` : done);
+      if (errors.length) onMessage(`${done}, но не всё прочиталось. Подробности в консоли браузера`);
+      else if (result.narrow) onMessage(`${done}. Окно узкое, экран снят в раскладке для узкого окна. Раскройте его шире 1280 и повторите`);
+      else onMessage(result.width === window.innerWidth ? done : `${done}. Экран снят на ширине ${result.width}`);
     } catch (error) {
       console.error(error);
       onMessage('Не удалось собрать экран для Pixso. Подробности в консоли браузера');

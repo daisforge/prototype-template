@@ -2,16 +2,16 @@ import { capturePhoneState, type PhoneFrame } from './phoneState';
 import { canvasNotes } from './canvasNotes';
 import { copyScreen } from './snapshot';
 
-// Render the trusted prototype at the target viewport. Only its script-free copy enters the editor.
-export async function renderPhonePreview(target: HTMLIFrameElement, slug: string, signal: AbortSignal) {
+// Render the trusted prototype with its current demo state in a hidden frame of the given size.
+export async function withHiddenScreen<T>(slug: string, size: { width: number; height: number }, signal: AbortSignal, use: (frame: PhoneFrame) => T | Promise<T>) {
   const renderer: PhoneFrame = document.createElement('iframe');
   renderer.prototypeState = capturePhoneState();
   renderer.setAttribute('aria-hidden', 'true');
   renderer.inert = true;
   renderer.tabIndex = -1;
   renderer.style.cssText = 'position:fixed;inset:0 auto auto 0;border:0;opacity:0;pointer-events:none';
-  renderer.style.width = target.clientWidth + 'px';
-  renderer.style.height = target.clientHeight + 'px';
+  renderer.style.width = size.width + 'px';
+  renderer.style.height = size.height + 'px';
   const url = new URL(location.href);
   url.searchParams.set('standalone', '1');
   url.hash = '/' + slug;
@@ -52,13 +52,20 @@ export async function renderPhonePreview(target: HTMLIFrameElement, slug: string
       signal.addEventListener('abort', abort, { once: true });
       if (signal.aborted) abort(); else check();
     });
+    return await use(renderer);
+  } finally {
+    renderer.remove();
+  }
+}
+
+// Only a script-free copy of the hidden screen enters the editor.
+export function renderPhonePreview(target: HTMLIFrameElement, slug: string, signal: AbortSignal) {
+  return withHiddenScreen(slug, { width: target.clientWidth, height: target.clientHeight }, signal, renderer => {
     if (signal.aborted || !target.contentDocument || !renderer.contentDocument) return;
     target.contentDocument.body.replaceChildren();
     copyScreen(target.contentDocument, renderer.contentDocument);
     const notes = canvasNotes(target.contentDocument);
     signal.addEventListener('abort', notes.dispose, { once: true });
     return notes;
-  } finally {
-    renderer.remove();
-  }
+  });
 }

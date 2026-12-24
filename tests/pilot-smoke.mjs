@@ -249,10 +249,11 @@ export default function PilotSmoke() {
       assert.deepEqual(clicked.body.find(block => block.name === 'List').items.map(item => item.text), ['Первый пункт', 'Второй пункт']);
       assert.match(JSON.stringify(clicked.overlays), /Продолжить\?.*Черновик сохранится.*"Да"/);
       console.log('✓ Снимок для Pixso берёт состояние после нажатия и открытое окно.');
-      const { checkPixsoTableState, checkPixsoValues } = await import('./pixso-smoke.mjs');
+      const { checkPixsoMarks, checkPixsoTableState, checkPixsoValues } = await import('./pixso-smoke.mjs');
       await checkPixsoValues(slug, screenFile);
+      await checkPixsoMarks(slug, screenFile);
       await checkPixsoTableState();
-      console.log('✓ В файле для Pixso нет пароля, есть выбранные значения, тексты из справочника и текущие итоги.');
+      console.log('✓ В файле для Pixso нет пароля, есть выбранные значения, тексты из справочника, текущие итоги и состояние таблицы, из узкого окна экран снят на 1920.');
     } finally { fs.writeFileSync(screenFile, original); }
   } finally { await server.close(); }
 } finally {
